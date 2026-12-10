@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratorio de IA predictiva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan: azul institucional sobre neutros fríos; verde/naranja/rojo solo para estado. Rejilla de 12 col, panel lateral fijo en la dinámica. */
+  --bg:#f3f6fc; --surface:#ffffff; --surface2:#eef2fb; --ink:#0c1a3d; --muted:#56637f; --line:#d8dff0;
+  --accent:#1e4fda; --accent-ink:#ffffff; --accent-soft:#e4ecff; --navy:#051e7b;
+  --good:#1b7f4b; --good-soft:#e1f4e9; --warn:#b85309; --warn-soft:#fdeedc; --bad:#b9252c; --bad-soft:#fde6e7;
+  --c1:#1e4fda; --c2:#0b8f8f; --c3:#c27a0e; --c4:#7c4ddb; --c5:#c2410c;
+  --shadow:0 1px 2px rgba(12,26,61,.06),0 6px 20px rgba(12,26,61,.06);
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a1127; --surface:#111a35; --surface2:#16224a; --ink:#e8edfb; --muted:#9eabc9; --line:#26325f;
+    --accent:#7396ff; --accent-ink:#0a1127; --accent-soft:#1a2b66; --navy:#9db6ff;
+    --good:#52c98a; --good-soft:#12301f; --warn:#f0a24a; --warn-soft:#3a2711; --bad:#ff7b82; --bad-soft:#3b171a;
+    --c1:#7396ff; --c2:#3cc5c5; --c3:#e6a23c; --c4:#a98bff; --c5:#ff8a5c;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a1127; --surface:#111a35; --surface2:#16224a; --ink:#e8edfb; --muted:#9eabc9; --line:#26325f;
+  --accent:#7396ff; --accent-ink:#0a1127; --accent-soft:#1a2b66; --navy:#9db6ff;
+  --good:#52c98a; --good-soft:#12301f; --warn:#f0a24a; --warn-soft:#3a2711; --bad:#ff7b82; --bad-soft:#3b171a;
+  --c1:#7396ff; --c2:#3cc5c5; --c3:#e6a23c; --c4:#a98bff; --c5:#ff8a5c;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;text-wrap:balance;line-height:1.2}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* Cabecera y pestañas */
+header.top{background:var(--navy);color:#fff;padding:22px 0 0}
+header.top .wrap{display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.brand h1{font-size:24px;letter-spacing:-.01em}
+.brand span{opacity:.8;font-size:14px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+nav.tabs button{background:transparent;border:0;color:#cfd9ff;padding:11px 16px;border-radius:10px 10px 0 0;white-space:nowrap;font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:max-content}
+nav.tabs button small{font-weight:500;opacity:.75;font-size:11.5px;letter-spacing:.02em}
+nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+nav.tabs button:not([aria-selected="true"]):hover{background:rgba(255,255,255,.12);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) header.top{background:#0d1a4d}}
+:root[data-theme="dark"] header.top{background:#0d1a4d}
+
+main{padding:26px 0 48px}
+section.tab{display:none}
+section.tab.on{display:block}
+.lead{color:var(--muted);max-width:78ch;margin:6px 0 18px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.pad{padding:18px 20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h2.sec{font-size:20px;margin:0 0 4px}
+h3.sub{font-size:15px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.foot{font-size:12.5px;color:var(--muted);margin-top:14px;max-width:110ch}
+
+/* Segmentos y chips */
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;display:flex;gap:8px;align-items:center}
+.seg button:hover{border-color:var(--accent)}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.chip.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.chip.acc{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* Mock de interfaz */
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.win .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface2);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.win .bar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
+.win .bar b{margin-left:6px;color:var(--ink);font-weight:600}
+.win .body{padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--surface2);border-radius:10px;padding:10px 12px}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.kpi b{font-size:21px;font-variant-numeric:tabular-nums}
+.hbar{display:grid;grid-template-columns:76px 1fr 64px;gap:8px;align-items:center;margin:7px 0;font-size:13px}
+.hbar .t{height:12px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .35s}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{font-weight:600;text-align:left;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.pill.go{background:var(--good-soft);color:var(--good)}
+.pill.no{background:var(--surface2);color:var(--muted)}
+.scorebar{display:inline-block;width:70px;height:8px;border-radius:5px;background:var(--surface2);vertical-align:middle;margin-right:6px;overflow:hidden}
+.scorebar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+tr.clk{cursor:pointer}
+tr.clk:hover td{background:var(--surface2)}
+tr.sel td{background:var(--accent-soft)}
+
+/* Controles */
+label.ctl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,input[type=number]{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.07)}
+.tile{background:var(--surface2);border-radius:12px;padding:12px 14px}
+.tile small{display:block;color:var(--muted);font-size:12.5px}
+.tile b{display:block;font-size:26px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.15}
+.tile em{font-style:normal;font-size:12.5px;color:var(--muted)}
+.tile.hl{background:var(--accent-soft)}
+.tile.hl b{color:var(--accent)}
+
+/* Pasos */
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.step b{font-size:13.5px}
+.step small{color:var(--muted);font-size:12px}
+.step .n{font:700 12px var(--mono);color:var(--accent)}
+.step[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.step:hover{border-color:var(--accent)}
+.detail{margin-top:12px;border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:14px 18px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.detail dl{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;margin:10px 0 0}
+.detail dt{font-weight:700;font-size:13px;color:var(--muted)}
+.detail dd{margin:0}
+@media (max-width:600px){.detail dl{grid-template-columns:1fr}}
+
+/* Tarjetas de selección (5 preguntas / casos) */
+.pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pick.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.pick,.pick.c3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pk{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:3px}
+.pk b{font-size:14.5px}
+.pk small{color:var(--muted);font-size:12.5px}
+.pk .n{font:700 12px var(--mono);color:var(--accent)}
+.pk[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;background:var(--accent-soft)}
+.pk:hover{border-color:var(--accent)}
+
+/* Gráficos */
+svg.ch{width:100%;height:auto;display:block}
+svg.ch text{fill:var(--muted);font:11.5px var(--font)}
+svg.ch .grid{stroke:var(--line);stroke-width:1}
+svg.ch .axis{stroke:var(--muted);stroke-width:1}
+svg.ch .lab{fill:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+
+/* Dinámica 1 */
+.dyn{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media (max-width:1000px){.dyn{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+@media (max-width:1000px){.side{position:static;max-height:none}}
+.mbtn{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:left;display:flex;flex-direction:column;gap:1px;min-width:0}
+.mbtn b{font-size:13.5px}
+.mbtn small{font-size:12px;color:var(--muted)}
+.mbtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mbtn[aria-pressed="true"] small{color:var(--accent-ink);opacity:.9}
+.mbtn:hover{border-color:var(--accent)}
+.mrow{display:flex;flex-wrap:wrap;gap:8px}
+.mrow .mbtn{flex:1 1 150px}
+td.top5{box-shadow:inset 3px 0 0 var(--accent)}
+.cell-s{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cell-s .scorebar{width:46px;margin:0}
+th.selcol,td.selcol{background:var(--accent-soft)}
+.buyer{font-weight:700;color:var(--good)}
+.nobuy{color:var(--muted)}
+.ids{display:flex;flex-wrap:wrap;gap:4px}
+.idc{font:600 12px var(--mono);padding:2px 7px;border-radius:6px;background:var(--surface2)}
+.idc.y{background:var(--good-soft);color:var(--good)}
+.idc.n{background:var(--bad-soft);color:var(--bad)}
+.imp{display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;font-size:12.5px;margin:4px 0}
+.imp .t{height:9px;background:var(--surface2);border-radius:5px;overflow:hidden}
+.imp .t i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.qa dt{font-weight:700;font-size:12.5px;color:var(--accent);margin-top:10px;text-transform:uppercase;letter-spacing:.04em}
+.qa dd{margin:2px 0 0}
+details.card summary{cursor:pointer;padding:14px 18px;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"Ver / ocultar";font-weight:500;font-size:12.5px;color:var(--muted)}
+details.card .inner{padding:0 18px 18px}
+
+.email{background:var(--surface2);border-radius:10px;padding:14px 16px;white-space:pre-wrap;font-size:14px;border-left:4px solid var(--c2)}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:9px 12px;font-size:12.5px}
+.statusrow{display:grid;grid-template-columns:150px 1fr auto;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);align-items:start}
+.statusrow:last-child{border-bottom:0}
+.statusrow h4{font-size:14px}
+.statusrow h4 small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:1px}
+@media (max-width:700px){.statusrow{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#tb th,#tb td{padding:6px 5px;font-size:13px}
+#tb .scorebar{width:28px}
+#tb th .btn{padding:2px 6px}
+.dyn{grid-template-columns:minmax(0,2fr) minmax(300px,1fr)}
+.seg.tog button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+#tb .scorebar{width:22px}
+.dyn{grid-template-columns:minmax(0,2.2fr) minmax(280px,1fr)}
+#tb td .dot{width:9px;height:9px}
+#tb th,#tb td{padding:6px 3px;font-size:12.5px}
+#tb th .btn{font-size:11.5px!important;padding:2px 5px}
+#tb td .cell-s{gap:4px}
+tr.below td{border-top:2px dashed var(--accent)}
+.idc.w{background:var(--warn-soft);color:var(--warn)}
+
+</style></head><body>
+<header class="top"><div class="wrap">
+  <div class="brand"><h1>Laboratorio de IA predictiva</h1><span>Sesión 1 · IA predictiva en Comercial y Clientes · Moda Andina (caso ficticio, datos sintéticos)</span></div>
+  <nav class="tabs" role="tablist" aria-label="Secciones">
+    <button role="tab" id="btn-analitica" aria-selected="true" onclick="location.hash='analitica'">1 · Tres tipos de analítica<small>Diapositiva 10</small></button>
+    <button role="tab" id="btn-preguntas" aria-selected="false" onclick="location.hash='preguntas'">2 · Cinco preguntas predictivas<small>Diapositivas 11 y 12</small></button>
+    <button role="tab" id="btn-casos" aria-selected="false" onclick="location.hash='casos'">3 · Casos reales<small>Diapositivas 13 a 15</small></button>
+    <button role="tab" id="btn-dinamica" aria-selected="false" onclick="location.hash='dinamica'">4 · Dinámica 1: solución vs. 5 modelos<small>Cinco modelos, 20 leads</small></button>
+  </nav></div></header>
+<main><div class="wrap">
+  <section class="tab on" id="tab-analitica" role="tabpanel"></section>
+  <section class="tab" id="tab-preguntas" role="tabpanel"></section>
+  <section class="tab" id="tab-casos" role="tabpanel"></section>
+  <section class="tab" id="tab-dinamica" role="tabpanel"></section>
+</div></main>
+<script>
+const DATA = {"m":{"resumen":{"n":10000,"conv":20.2,"ini":"nov-2023","fin":"oct-2025","train_n":7233,"test_n":2767,"test_tasa":20.0},"mensual":[{"m":"2023-11","leads":399,"conv":23.8},{"m":"2023-12","leads":544,"conv":25.7},{"m":"2024-01","leads":311,"conv":11.9},{"m":"2024-02","leads":269,"conv":13.4},{"m":"2024-03","leads":345,"conv":21.7},{"m":"2024-04","leads":340,"conv":20.0},{"m":"2024-05","leads":479,"conv":21.5},{"m":"2024-06","leads":433,"conv":19.2},{"m":"2024-07","leads":462,"conv":20.8},{"m":"2024-08","leads":354,"conv":18.9},{"m":"2024-09","leads":368,"conv":18.8},{"m":"2024-10","leads":405,"conv":19.5},{"m":"2024-11","leads":456,"conv":24.6},{"m":"2024-12","leads":640,"conv":24.7},{"m":"2025-01","leads":331,"conv":17.5},{"m":"2025-02","leads":303,"conv":12.2},{"m":"2025-03","leads":392,"conv":19.4},{"m":"2025-04","leads":402,"conv":20.4},{"m":"2025-05","leads":520,"conv":24.2},{"m":"2025-06","leads":442,"conv":18.1},{"m":"2025-07","leads":508,"conv":18.3},{"m":"2025-08","leads":379,"conv":20.8},{"m":"2025-09","leads":458,"conv":18.8},{"m":"2025-10","leads":460,"conv":19.6}],"modelos":{"logistica":{"auc":0.915,"prec25":62.5,"lift25":3.12,"brier":0.082,"imp":{"visitas_30d":0.013557074132016188,"abrio_correo":0.024799143883941555,"monto_estimado":0.0005469811631629851,"dias_ultimo_contacto":0.032488690883049176,"visitas_precios":0.0479026951016394,"pidio_cotizacion":0.04226273692865108,"cliente_recurrente":0.024818556576579876,"canal":0.01292983208836529,"mes":0.004914184479307604}},"arbol":{"auc":0.814,"prec25":51.1,"lift25":2.55,"brier":0.11,"imp":{"visitas_30d":0,"abrio_correo":0.06696155471198251,"monto_estimado":0,"dias_ultimo_contacto":0.0037013805850235394,"visitas_precios":0.08603232294890213,"pidio_cotizacion":0.06467395648620464,"cliente_recurrente":0,"canal":0,"mes":0}},"bosque":{"auc":0.908,"prec25":60.5,"lift25":3.02,"brier":0.088,"imp":{"visitas_30d":0.02530925724427844,"abrio_correo":0.02197892009964082,"monto_estimado":0,"dias_ultimo_contacto":0.028893590711923635,"visitas_precios":0.046256694524152354,"pidio_cotizacion":0.04541167143283602,"cliente_recurrente":0.020837323267009246,"canal":0.00778090084681744,"mes":0.00020660651450801203}},"boosting":{"auc":0.914,"prec25":61.5,"lift25":3.07,"brier":0.082,"imp":{"visitas_30d":0.028329236004508984,"abrio_correo":0.023585687462173842,"monto_estimado":0.0005157414098835745,"dias_ultimo_contacto":0.033924903874545054,"visitas_precios":0.0416680396932468,"pidio_cotizacion":0.04418867179662014,"cliente_recurrente":0.025551997468193345,"canal":0.01094998213706011,"mes":0.0006052192410779256}},"bayes":{"auc":0.893,"prec25":60.3,"lift25":3.01,"brier":0.109,"imp":{"visitas_30d":0.019821664238720782,"abrio_correo":0.018220851189476184,"monto_estimado":0.0014890677176710332,"dias_ultimo_contacto":0.02717548584749463,"visitas_precios":0.037693902620061094,"pidio_cotizacion":0.07113479423361471,"cliente_recurrente":0.015775667576398856,"canal":0.02712002101138509,"mes":0.004620383979797848}},"azar":{"auc":0.499}},"leads":[{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L01","canal":"Redes","visitas_30d":2,"abrio_correo":0,"monto_estimado":3800,"dias_ultimo_contacto":45,"compro":0,"logistica":0.2,"arbol":6.3,"bosque":0.6,"boosting":0.6,"bayes":0.0,"motivos":{"mas":[],"menos":["dias_ultimo_contacto","visitas_precios"]}},{"visitas_precios":4,"pidio_cotizacion":1,"cliente_recurrente":0,"id":"L02","canal":"Web","visitas_30d":9,"abrio_correo":1,"monto_estimado":1200,"dias_ultimo_contacto":3,"compro":1,"logistica":98.7,"arbol":99.1,"bosque":96.1,"boosting":99.3,"bayes":100.0,"motivos":{"mas":["pidio_cotizacion","visitas_precios"],"menos":["cliente_recurrente"]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L03","canal":"Tienda","visitas_30d":1,"abrio_correo":0,"monto_estimado":4500,"dias_ultimo_contacto":60,"compro":0,"logistica":0.1,"arbol":6.3,"bosque":0.8,"boosting":0.5,"bayes":0.0,"motivos":{"mas":["canal"],"menos":["dias_ultimo_contacto","visitas_precios"]}},{"visitas_precios":3,"pidio_cotizacion":1,"cliente_recurrente":1,"id":"L04","canal":"Referido","visitas_30d":6,"abrio_correo":1,"monto_estimado":2100,"dias_ultimo_contacto":5,"compro":1,"logistica":99.5,"arbol":99.1,"bosque":88.5,"boosting":98.9,"bayes":100.0,"motivos":{"mas":["pidio_cotizacion","cliente_recurrente"],"menos":[]}},{"visitas_precios":1,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L05","canal":"Web","visitas_30d":4,"abrio_correo":1,"monto_estimado":900,"dias_ultimo_contacto":10,"compro":0,"logistica":20.4,"arbol":6.3,"bosque":18.4,"boosting":15.0,"bayes":20.9,"motivos":{"mas":["abrio_correo","canal"],"menos":["pidio_cotizacion","cliente_recurrente"]}},{"visitas_precios":2,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L06","canal":"Redes","visitas_30d":7,"abrio_correo":1,"monto_estimado":1500,"dias_ultimo_contacto":4,"compro":0,"logistica":35.2,"arbol":23.6,"bosque":45.8,"boosting":46.1,"bayes":58.0,"motivos":{"mas":["dias_ultimo_contacto","abrio_correo"],"menos":["pidio_cotizacion","cliente_recurrente"]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L07","canal":"Tienda","visitas_30d":2,"abrio_correo":0,"monto_estimado":5200,"dias_ultimo_contacto":30,"compro":0,"logistica":0.6,"arbol":6.3,"bosque":0.7,"boosting":0.6,"bayes":0.0,"motivos":{"mas":["canal"],"menos":["visitas_precios","abrio_correo"]}},{"visitas_precios":5,"pidio_cotizacion":1,"cliente_recurrente":0,"id":"L08","canal":"Web","visitas_30d":11,"abrio_correo":1,"monto_estimado":2800,"dias_ultimo_contacto":2,"compro":1,"logistica":99.5,"arbol":99.1,"bosque":98.2,"boosting":99.7,"bayes":100.0,"motivos":{"mas":["pidio_cotizacion","visitas_precios"],"menos":["cliente_recurrente"]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":1,"id":"L09","canal":"Referido","visitas_30d":3,"abrio_correo":0,"monto_estimado":1800,"dias_ultimo_contacto":21,"compro":0,"logistica":12.9,"arbol":6.3,"bosque":10.6,"boosting":11.3,"bayes":14.0,"motivos":{"mas":["cliente_recurrente","canal"],"menos":["visitas_precios","abrio_correo"]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L10","canal":"Redes","visitas_30d":1,"abrio_correo":0,"monto_estimado":3100,"dias_ultimo_contacto":50,"compro":0,"logistica":0.2,"arbol":6.3,"bosque":0.4,"boosting":0.5,"bayes":0.0,"motivos":{"mas":[],"menos":["dias_ultimo_contacto","visitas_precios"]}},{"visitas_precios":3,"pidio_cotizacion":1,"cliente_recurrente":0,"id":"L11","canal":"Web","visitas_30d":5,"abrio_correo":1,"monto_estimado":1100,"dias_ultimo_contacto":7,"compro":1,"logistica":94.9,"arbol":90.6,"bosque":77.1,"boosting":93.2,"bayes":100.0,"motivos":{"mas":["pidio_cotizacion","visitas_precios"],"menos":["cliente_recurrente"]}},{"visitas_precios":1,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L12","canal":"Tienda","visitas_30d":3,"abrio_correo":1,"monto_estimado":4100,"dias_ultimo_contacto":14,"compro":0,"logistica":10.5,"arbol":6.3,"bosque":8.7,"boosting":9.0,"bayes":0.0,"motivos":{"mas":["abrio_correo","canal"],"menos":["pidio_cotizacion","visitas_30d"]}},{"visitas_precios":3,"pidio_cotizacion":1,"cliente_recurrente":1,"id":"L13","canal":"Referido","visitas_30d":8,"abrio_correo":1,"monto_estimado":950,"dias_ultimo_contacto":6,"compro":1,"logistica":99.6,"arbol":99.1,"bosque":93.4,"boosting":99.2,"bayes":100.0,"motivos":{"mas":["pidio_cotizacion","cliente_recurrente"],"menos":[]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L14","canal":"Redes","visitas_30d":2,"abrio_correo":1,"monto_estimado":700,"dias_ultimo_contacto":18,"compro":0,"logistica":3.7,"arbol":6.3,"bosque":2.7,"boosting":2.4,"bayes":3.4,"motivos":{"mas":["abrio_correo"],"menos":["visitas_precios","visitas_30d"]}},{"visitas_precios":2,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L15","canal":"Web","visitas_30d":6,"abrio_correo":0,"monto_estimado":2300,"dias_ultimo_contacto":9,"compro":0,"logistica":14.8,"arbol":23.6,"bosque":11.2,"boosting":10.7,"bayes":13.3,"motivos":{"mas":["canal","visitas_precios"],"menos":["abrio_correo","pidio_cotizacion"]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L16","canal":"Tienda","visitas_30d":1,"abrio_correo":0,"monto_estimado":2900,"dias_ultimo_contacto":40,"compro":0,"logistica":0.4,"arbol":6.3,"bosque":0.2,"boosting":0.5,"bayes":0.0,"motivos":{"mas":["canal"],"menos":["dias_ultimo_contacto","visitas_precios"]}},{"visitas_precios":2,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L17","canal":"Referido","visitas_30d":5,"abrio_correo":1,"monto_estimado":1700,"dias_ultimo_contacto":8,"compro":0,"logistica":52.3,"arbol":6.3,"bosque":32.1,"boosting":41.8,"bayes":73.1,"motivos":{"mas":["canal","abrio_correo"],"menos":["pidio_cotizacion","cliente_recurrente"]}},{"visitas_precios":0,"pidio_cotizacion":0,"cliente_recurrente":0,"id":"L18","canal":"Web","visitas_30d":3,"abrio_correo":0,"monto_estimado":600,"dias_ultimo_contacto":25,"compro":0,"logistica":1.6,"arbol":6.3,"bosque":1.5,"boosting":2.0,"bayes":0.5,"motivos":{"mas":["canal"],"menos":["visitas_precios","abrio_correo"]}},{"visitas_precios":3,"pidio_cotizacion":1,"cliente_recurrente":0,"id":"L19","canal":"Redes","visitas_30d":4,"abrio_correo":1,"monto_estimado":2500,"dias_ultimo_contacto":12,"compro":1,"logistica":86.3,"arbol":90.6,"bosque":69.1,"boosting":82.1,"bayes":100.0,"motivos":{"mas":["pidio_cotizacion","visitas_precios"],"menos":["cliente_recurrente"]}},{"visitas_precios":1,"pidio_cotizacion":0,"cliente_recurrente":1,"id":"L20","canal":"Tienda","visitas_30d":2,"abrio_correo":1,"monto_estimado":3400,"dias_ultimo_contacto":16,"compro":1,"logistica":29.4,"arbol":6.3,"bosque":20.3,"boosting":21.3,"bayes":0.4,"motivos":{"mas":["cliente_recurrente","abrio_correo"],"menos":["visitas_30d","pidio_cotizacion"]}}],"arbol":[{"cond":[["visitas_precios","<=",2.5],["pidio_cotizacion","<=",0.5],["visitas_30d","<=",5.5]],"prob":6.3,"n":6143},{"cond":[["visitas_precios","<=",2.5],["pidio_cotizacion","<=",0.5],["visitas_30d",">",5.5]],"prob":23.6,"n":1930},{"cond":[["visitas_precios","<=",2.5],["pidio_cotizacion",">",0.5],["visitas_30d","<=",4.5]],"prob":36.8,"n":272},{"cond":[["visitas_precios","<=",2.5],["pidio_cotizacion",">",0.5],["visitas_30d",">",4.5]],"prob":74.0,"n":235},{"cond":[["visitas_precios",">",2.5],["pidio_cotizacion","<=",0.5],["abrio_correo","<=",0.5]],"prob":26.2,"n":279},{"cond":[["visitas_precios",">",2.5],["pidio_cotizacion","<=",0.5],["abrio_correo",">",0.5]],"prob":59.9,"n":696},{"cond":[["visitas_precios",">",2.5],["pidio_cotizacion",">",0.5],["dias_ultimo_contacto","<=",6.5]],"prob":99.1,"n":211},{"cond":[["visitas_precios",">",2.5],["pidio_cotizacion",">",0.5],["dias_ultimo_contacto",">",6.5]],"prob":90.6,"n":234}],"conf":{"logistica":{"5":[534,981,20,1232],"6":[530,891,24,1322],"7":[520,819,34,1394],"8":[517,744,37,1469],"9":[511,682,43,1531],"10":[504,641,50,1572],"11":[496,603,58,1610],"12":[494,557,60,1656],"13":[489,519,65,1694],"14":[486,485,68,1728],"15":[479,461,75,1752],"16":[477,427,77,1786],"17":[471,397,83,1816],"18":[462,376,92,1837],"19":[455,351,99,1862],"20":[452,339,102,1874],"21":[449,321,105,1892],"22":[442,303,112,1910],"23":[439,294,115,1919],"24":[435,283,119,1930],"25":[432,268,122,1945],"26":[431,249,123,1964],"27":[426,235,128,1978],"28":[423,226,131,1987],"29":[418,218,136,1995],"30":[416,211,138,2002],"31":[408,198,146,2015],"32":[401,185,153,2028],"33":[396,176,158,2037],"34":[390,166,164,2047],"35":[385,155,169,2058],"36":[382,147,172,2066],"37":[377,141,177,2072],"38":[372,137,182,2076],"39":[368,130,186,2083],"40":[363,124,191,2089],"41":[357,119,197,2094],"42":[355,114,199,2099],"43":[351,110,203,2103],"44":[347,102,207,2111],"45":[341,98,213,2115],"46":[334,92,220,2121],"47":[330,87,224,2126],"48":[327,83,227,2130],"49":[323,78,231,2135],"50":[318,76,236,2137],"51":[314,71,240,2142],"52":[313,70,241,2143],"53":[308,68,246,2145],"54":[304,65,250,2148],"55":[302,62,252,2151],"56":[298,60,256,2153],"57":[293,55,261,2158],"58":[291,55,263,2158],"59":[286,53,268,2160],"60":[279,48,275,2165],"61":[277,45,277,2168],"62":[271,42,283,2171],"63":[266,40,288,2173],"64":[263,36,291,2177],"65":[259,34,295,2179],"66":[255,33,299,2180],"67":[255,31,299,2182],"68":[248,29,306,2184],"69":[243,27,311,2186],"70":[239,26,315,2187],"71":[234,25,320,2188],"72":[231,24,323,2189],"73":[225,23,329,2190],"74":[216,22,338,2191],"75":[211,21,343,2192],"76":[206,20,348,2193],"77":[202,20,352,2193],"78":[196,16,358,2197],"79":[190,12,364,2201],"80":[187,10,367,2203],"81":[182,10,372,2203],"82":[178,6,376,2207],"83":[170,6,384,2207],"84":[167,5,387,2208],"85":[163,4,391,2209],"86":[157,3,397,2210],"87":[151,3,403,2210],"88":[149,3,405,2210],"89":[144,2,410,2211],"90":[136,2,418,2211],"91":[128,1,426,2212],"92":[121,1,433,2212],"93":[109,1,445,2212],"94":[96,1,458,2212],"95":[93,1,461,2212]},"arbol":{"5":[497,1088,57,1125],"6":[497,1088,57,1125],"7":[497,1088,57,1125],"8":[497,1088,57,1125],"9":[497,1088,57,1125],"10":[497,1088,57,1125],"11":[497,1088,57,1125],"12":[497,1088,57,1125],"13":[497,1088,57,1125],"14":[497,1088,57,1125],"15":[497,1088,57,1125],"16":[497,1088,57,1125],"17":[497,1088,57,1125],"18":[314,203,240,2010],"19":[314,203,240,2010],"20":[314,203,240,2010],"21":[314,203,240,2010],"22":[314,203,240,2010],"23":[314,203,240,2010],"24":[314,203,240,2010],"25":[314,203,240,2010],"26":[314,203,240,2010],"27":[314,203,240,2010],"28":[314,203,240,2010],"29":[314,203,240,2010],"30":[314,203,240,2010],"31":[314,203,240,2010],"32":[314,203,240,2010],"33":[314,203,240,2010],"34":[314,203,240,2010],"35":[314,203,240,2010],"36":[314,203,240,2010],"37":[275,120,279,2093],"38":[275,120,279,2093],"39":[275,120,279,2093],"40":[275,120,279,2093],"41":[275,120,279,2093],"42":[275,120,279,2093],"43":[275,120,279,2093],"44":[275,120,279,2093],"45":[275,120,279,2093],"46":[275,120,279,2093],"47":[275,120,279,2093],"48":[275,120,279,2093],"49":[275,120,279,2093],"50":[275,120,279,2093],"51":[275,120,279,2093],"52":[275,120,279,2093],"53":[275,120,279,2093],"54":[202,63,352,2150],"55":[202,63,352,2150],"56":[202,63,352,2150],"57":[202,63,352,2150],"58":[202,63,352,2150],"59":[202,63,352,2150],"60":[202,63,352,2150],"61":[202,63,352,2150],"62":[202,63,352,2150],"63":[202,63,352,2150],"64":[202,63,352,2150],"65":[202,63,352,2150],"66":[202,63,352,2150],"67":[202,63,352,2150],"68":[119,3,435,2210],"69":[119,3,435,2210],"70":[119,3,435,2210],"71":[119,3,435,2210],"72":[119,3,435,2210],"73":[119,3,435,2210],"74":[119,3,435,2210],"75":[119,3,435,2210],"76":[119,3,435,2210],"77":[119,3,435,2210],"78":[119,3,435,2210],"79":[119,3,435,2210],"80":[119,3,435,2210],"81":[119,3,435,2210],"82":[119,3,435,2210],"83":[119,3,435,2210],"84":[119,3,435,2210],"85":[119,3,435,2210],"86":[119,3,435,2210],"87":[119,3,435,2210],"88":[119,3,435,2210],"89":[119,3,435,2210],"90":[119,3,435,2210],"91":[119,3,435,2210],"92":[119,3,435,2210],"93":[119,3,435,2210],"94":[0,0,554,2213],"95":[0,0,554,2213]},"bosque":{"5":[539,1237,15,976],"6":[538,1139,16,1074],"7":[534,1064,20,1149],"8":[529,994,25,1219],"9":[527,931,27,1282],"10":[526,863,28,1350],"11":[520,805,34,1408],"12":[513,762,41,1451],"13":[509,721,45,1492],"14":[502,675,52,1538],"15":[498,631,56,1582],"16":[491,603,63,1610],"17":[490,567,64,1646],"18":[487,526,67,1687],"19":[481,499,73,1714],"20":[476,476,78,1737],"21":[468,448,86,1765],"22":[463,428,91,1785],"23":[454,397,100,1816],"24":[448,371,106,1842],"25":[443,349,111,1864],"26":[436,324,118,1889],"27":[426,308,128,1905],"28":[419,285,135,1928],"29":[416,266,138,1947],"30":[411,250,143,1963],"31":[409,238,145,1975],"32":[407,228,147,1985],"33":[403,210,151,2003],"34":[396,200,158,2013],"35":[394,192,160,2021],"36":[382,177,172,2036],"37":[374,164,180,2049],"38":[367,148,187,2065],"39":[359,137,195,2076],"40":[351,127,203,2086],"41":[344,124,210,2089],"42":[337,114,217,2099],"43":[334,108,220,2105],"44":[329,99,225,2114],"45":[324,88,230,2125],"46":[318,79,236,2134],"47":[310,71,244,2142],"48":[305,66,249,2147],"49":[298,59,256,2154],"50":[290,56,264,2157],"51":[284,52,270,2161],"52":[275,47,279,2166],"53":[271,44,283,2169],"54":[263,41,291,2172],"55":[258,36,296,2177],"56":[247,33,307,2180],"57":[244,29,310,2184],"58":[238,28,316,2185],"59":[228,23,326,2190],"60":[220,21,334,2192],"61":[214,21,340,2192],"62":[210,18,344,2195],"63":[204,16,350,2197],"64":[196,14,358,2199],"65":[186,12,368,2201],"66":[181,11,373,2202],"67":[173,10,381,2203],"68":[164,10,390,2203],"69":[161,8,393,2205],"70":[158,8,396,2205],"71":[153,8,401,2205],"72":[148,5,406,2208],"73":[144,3,410,2210],"74":[139,2,415,2211],"75":[137,2,417,2211],"76":[128,2,426,2211],"77":[125,2,429,2211],"78":[118,2,436,2211],"79":[109,2,445,2211],"80":[103,1,451,2212],"81":[95,1,459,2212],"82":[89,1,465,2212],"83":[86,1,468,2212],"84":[83,1,471,2212],"85":[78,1,476,2212],"86":[71,0,483,2213],"87":[71,0,483,2213],"88":[65,0,489,2213],"89":[61,0,493,2213],"90":[54,0,500,2213],"91":[45,0,509,2213],"92":[42,0,512,2213],"93":[37,0,517,2213],"94":[31,0,523,2213],"95":[28,0,526,2213]},"boosting":{"5":[534,1006,20,1207],"6":[529,909,25,1304],"7":[527,834,27,1379],"8":[516,763,38,1450],"9":[507,699,47,1514],"10":[501,645,53,1568],"11":[497,603,57,1610],"12":[493,568,61,1645],"13":[486,530,68,1683],"14":[482,500,72,1713],"15":[479,478,75,1735],"16":[472,447,82,1766],"17":[470,425,84,1788],"18":[465,407,89,1806],"19":[461,375,93,1838],"20":[454,363,100,1850],"21":[448,349,106,1864],"22":[444,335,110,1878],"23":[440,313,114,1900],"24":[436,297,118,1916],"25":[433,277,121,1936],"26":[424,261,130,1952],"27":[420,246,134,1967],"28":[416,229,138,1984],"29":[411,217,143,1996],"30":[408,211,146,2002],"31":[407,203,147,2010],"32":[404,193,150,2020],"33":[398,185,156,2028],"34":[396,178,158,2035],"35":[391,168,163,2045],"36":[389,160,165,2053],"37":[382,154,172,2059],"38":[378,142,176,2071],"39":[369,138,185,2075],"40":[367,131,187,2082],"41":[362,124,192,2089],"42":[361,118,193,2095],"43":[358,111,196,2102],"44":[348,107,206,2106],"45":[339,99,215,2114],"46":[338,94,216,2119],"47":[335,91,219,2122],"48":[333,86,221,2127],"49":[330,79,224,2134],"50":[323,76,231,2137],"51":[318,74,236,2139],"52":[314,69,240,2144],"53":[310,66,244,2147],"54":[307,63,247,2150],"55":[302,59,252,2154],"56":[299,55,255,2158],"57":[296,54,258,2159],"58":[294,51,260,2162],"59":[293,48,261,2165],"60":[288,47,266,2166],"61":[286,47,268,2166],"62":[283,44,271,2169],"63":[273,43,281,2170],"64":[267,41,287,2172],"65":[262,37,292,2176],"66":[259,34,295,2179],"67":[254,33,300,2180],"68":[250,30,304,2183],"69":[246,23,308,2190],"70":[241,22,313,2191],"71":[237,21,317,2192],"72":[231,20,323,2193],"73":[225,18,329,2195],"74":[222,18,332,2195],"75":[219,17,335,2196],"76":[213,15,341,2198],"77":[209,13,345,2200],"78":[204,11,350,2202],"79":[190,11,364,2202],"80":[187,11,367,2202],"81":[184,8,370,2205],"82":[180,7,374,2206],"83":[177,6,377,2207],"84":[171,6,383,2207],"85":[162,6,392,2207],"86":[159,6,395,2207],"87":[155,5,399,2208],"88":[146,5,408,2208],"89":[139,4,415,2209],"90":[128,4,426,2209],"91":[121,2,433,2211],"92":[116,2,438,2211],"93":[109,2,445,2211],"94":[102,1,452,2212],"95":[88,0,466,2213]},"bayes":{"5":[489,556,65,1657],"6":[485,527,69,1686],"7":[481,503,73,1710],"8":[477,470,77,1743],"9":[471,444,83,1769],"10":[466,429,88,1784],"11":[462,415,92,1798],"12":[459,399,95,1814],"13":[453,395,101,1818],"14":[447,379,107,1834],"15":[447,370,107,1843],"16":[444,363,110,1850],"17":[440,354,114,1859],"18":[437,345,117,1868],"19":[436,339,118,1874],"20":[433,329,121,1884],"21":[429,322,125,1891],"22":[429,315,125,1898],"23":[429,306,125,1907],"24":[428,298,126,1915],"25":[421,286,133,1927],"26":[418,277,136,1936],"27":[416,269,138,1944],"28":[413,266,141,1947],"29":[408,259,146,1954],"30":[407,250,147,1963],"31":[405,246,149,1967],"32":[401,246,153,1967],"33":[401,241,153,1972],"34":[399,237,155,1976],"35":[397,234,157,1979],"36":[391,224,163,1989],"37":[389,222,165,1991],"38":[388,219,166,1994],"39":[386,215,168,1998],"40":[381,213,173,2000],"41":[379,208,175,2005],"42":[378,207,176,2006],"43":[377,205,177,2008],"44":[374,202,180,2011],"45":[373,199,181,2014],"46":[371,196,183,2017],"47":[370,194,184,2019],"48":[367,194,187,2019],"49":[365,190,189,2023],"50":[362,188,192,2025],"51":[362,185,192,2028],"52":[362,183,192,2030],"53":[361,178,193,2035],"54":[359,176,195,2037],"55":[358,169,196,2044],"56":[356,168,198,2045],"57":[355,166,199,2047],"58":[354,164,200,2049],"59":[354,163,200,2050],"60":[354,161,200,2052],"61":[350,161,204,2052],"62":[349,160,205,2053],"63":[348,158,206,2055],"64":[347,154,207,2059],"65":[343,152,211,2061],"66":[343,150,211,2063],"67":[342,148,212,2065],"68":[340,146,214,2067],"69":[337,144,217,2069],"70":[332,143,222,2070],"71":[332,140,222,2073],"72":[330,140,224,2073],"73":[327,138,227,2075],"74":[324,137,230,2076],"75":[323,133,231,2080],"76":[321,129,233,2084],"77":[320,127,234,2086],"78":[319,126,235,2087],"79":[318,125,236,2088],"80":[316,122,238,2091],"81":[313,121,241,2092],"82":[311,118,243,2095],"83":[310,115,244,2098],"84":[307,113,247,2100],"85":[304,111,250,2102],"86":[304,108,250,2105],"87":[301,104,253,2109],"88":[298,102,256,2111],"89":[295,100,259,2113],"90":[292,99,262,2114],"91":[290,97,264,2116],"92":[285,94,269,2119],"93":[282,91,272,2122],"94":[279,88,275,2125],"95":[271,84,283,2129]}}},"nb":{"scoring":{"n":2767,"tasa":20.0,"mejor":"Regresión logística","gain":{"modelo":[0.2,4.9,9.7,14.8,19.7,24.5,29.2,33.0,36.5,40.6,44.6,47.8,50.7,53.8,57.0,59.6,62.1,64.1,66.4,68.6,70.4,72.0,73.8,75.5,76.9,78.0,78.7,79.8,81.0,82.1,82.9,84.8,85.6,86.1,86.5,87.5,88.1,88.8,89.2,89.4,89.7,90.3,91.5,92.2,92.6,93.1,93.5,93.7,93.9,94.2,95.1,95.3,95.7,96.2,96.2,96.4,96.4,96.4,96.4,96.4,96.8,96.9,96.9,97.3,97.3,97.5,97.5,97.5,97.7,98.0,98.2,98.6,98.6,98.7,98.7,98.7,98.9,98.9,98.9,99.1,99.1,99.1,99.3,99.3,99.5,99.5,99.5,99.5,99.8,99.8,99.8,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"monto":[0.0,0.5,0.9,1.1,1.3,2.0,2.2,3.1,4.0,4.5,5.4,6.1,7.4,7.8,8.3,9.7,10.6,12.1,13.9,14.6,16.1,17.3,18.2,19.0,20.4,21.1,22.4,23.3,24.5,24.9,26.2,27.1,28.3,29.6,30.7,31.8,32.7,33.6,34.7,36.1,37.4,38.3,38.8,39.2,40.1,41.7,42.4,43.3,44.4,45.1,46.2,47.1,48.0,49.1,50.2,51.6,52.7,54.7,56.0,56.7,57.4,58.3,59.4,59.9,60.5,61.6,62.3,63.4,64.3,65.9,66.8,67.9,69.7,70.2,71.5,72.4,74.2,75.6,76.4,77.3,78.3,79.4,80.9,81.6,83.0,83.6,84.5,85.0,86.3,88.1,89.4,90.3,91.3,92.4,93.5,94.4,95.1,96.8,97.7,98.6,100.0],"azar":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100]},"prec":{"modelo":[0,100.0,98.2,98.8,99.1,98.6,97.6,94.8,91.4,90.4,89.5,87.2,84.6,83.0,81.7,79.5,77.8,75.5,73.9,72.4,70.5,68.7,67.3,65.7,64.2,62.5,60.6,59.2,58.0,56.7,55.3,54.8,53.6,52.2,51.0,50.1,49.0,48.1,47.0,45.9,44.9,44.1,43.6,43.0,42.2,41.4,40.7,39.9,39.2,38.5,38.1,37.4,36.9,36.4,35.7,35.1,34.5,33.9,33.3,32.7,32.3,31.8,31.3,30.9,30.5,30.0,29.6,29.1,28.8,28.4,28.1,27.8,27.4,27.1,26.7,26.4,26.1,25.7,25.4,25.1,24.8,24.5,24.3,24.0,23.7,23.4,23.2,22.9,22.7,22.5,22.2,22.0,21.8,21.5,21.3,21.1,20.9,20.6,20.4,20.2,20.0],"monto":[0,11.1,9.1,7.2,6.4,8.0,7.2,8.8,10.0,10.0,10.9,11.2,12.3,12.0,11.9,13.0,13.3,14.3,15.5,15.4,16.1,16.5,16.6,16.5,17.0,16.9,17.2,17.3,17.6,17.2,17.5,17.5,17.7,18.0,18.1,18.2,18.2,18.2,18.3,18.5,18.7,18.7,18.5,18.3,18.2,18.6,18.5,18.5,18.5,18.5,18.5,18.5,18.5,18.6,18.6,18.8,18.9,19.2,19.3,19.2,19.2,19.1,19.2,19.0,18.9,19.0,18.9,18.9,18.9,19.1,19.1,19.1,19.4,19.3,19.3,19.3,19.6,19.7,19.6,19.6,19.6,19.6,19.8,19.7,19.8,19.7,19.7,19.6,19.6,19.8,19.9,19.9,19.9,19.9,19.9,19.9,19.8,20.0,20.0,19.9,20.0],"azar":[20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0,20.0]},"top25":{"Regresión logística":62.5,"Boosting (gradiente)":61.5,"Bosque aleatorio":60.5,"Regla de experto":60.1,"Naive Bayes":60.3,"Árbol (profundidad 3)":51.1,"Azar":20.0,"Intuición (mayor monto)":16.9},"auc":{"Regresión logística":0.915,"Boosting (gradiente)":0.914,"Bosque aleatorio":0.908,"Regla de experto":0.903,"Naive Bayes":0.893,"Árbol (profundidad 3)":0.814,"Azar":0.503,"Intuición (mayor monto)":0.464}},"propension":{"n":1200,"tasa":20.3,"auc":0.792,"gain":[0,3.7,7.8,11.5,15.2,17.6,20.1,22.1,24.6,25.8,28.3,29.9,32.4,36.5,39.3,40.6,42.2,44.7,46.3,47.5,48.4,49.2,50.8,52.9,54.9,58.2,59.0,59.8,61.5,62.7,63.9,66.0,68.4,70.1,71.3,72.5,73.4,73.8,74.6,75.4,76.2,77.0,77.9,77.9,78.3,78.7,79.5,79.9,79.9,81.1,81.1,82.4,84.0,85.2,85.7,86.9,88.1,88.5,88.9,89.3,89.3,89.3,89.3,90.2,90.6,90.6,91.0,91.4,91.4,91.4,92.2,92.6,93.0,94.3,95.1,95.5,95.9,95.9,95.9,97.1,97.5,97.5,97.5,98.0,98.0,98.0,98.4,98.4,98.4,98.4,98.4,98.4,98.8,99.2,99.6,99.6,99.6,99.6,99.6,100.0,100.0],"deciles":[57.5,40.8,31.7,25.0,10.0,16.7,5.8,10.8,1.7,3.3]},"recom":{"prod":["Vestido","Blusa","Pantalón","Chaqueta","Bufanda","Zapatos","Cartera","Cinturón"],"lift":[[0.0,0.5,0.43,0.42,0.41,1.45,1.64,0.59],[0.5,0.0,1.29,0.7,0.44,0.58,0.53,1.3],[0.43,1.29,0.0,0.96,0.78,0.55,0.47,1.2],[0.42,0.7,0.96,0.0,1.93,0.61,0.46,0.74],[0.41,0.44,0.78,1.93,0.0,0.6,0.46,0.49],[1.45,0.58,0.55,0.61,0.6,0.0,1.3,0.59],[1.64,0.53,0.47,0.46,0.46,1.3,0.0,0.61],[0.59,1.3,1.2,0.74,0.49,0.59,0.61,0.0]],"popular":["Pantalón","Zapatos","Blusa","Chaqueta","Vestido","Cinturón","Cartera","Bufanda"],"pop_share":[43.7,36.3,34.7,31.1,31.1,30.2,29.1,20.9],"hit_modelo":77.3,"hit_popular":60.3,"ejemplo":["Cartera","Cinturón","Blusa"]},"pricing":{"costo":60,"actual":90,"e_est":2.24,"e_real":2.2,"p_opt":108.3,"interc":17.230389246640648,"pend":-2.241505226866346,"puntos":[[128.3,687.8],[128.5,540.1],[110.9,618.5],[97.1,994.0],[83.2,1497.3],[103.0,1080.7],[104.5,803.5],[82.7,1644.5],[82.9,1660.9],[140.0,438.9],[119.1,665.1],[94.1,1414.5],[106.1,1079.2],[138.5,541.7],[133.9,547.9],[130.7,636.6],[103.5,910.7],[109.6,808.4],[120.6,597.3],[83.6,1482.1],[113.3,751.8],[96.3,1516.0],[132.8,523.7],[83.9,1715.9],[120.8,773.9],[132.2,529.1],[93.6,1329.7],[133.7,406.3],[132.3,546.1],[81.1,1756.7],[122.4,480.3],[80.1,1418.8],[110.2,916.7],[106.2,849.4],[92.2,1048.1],[99.5,966.8],[128.4,540.9],[99.0,1115.5],[88.9,1366.5],[121.9,625.3],[106.9,797.0],[127.9,577.8],[94.1,1339.2],[99.2,1061.7],[128.0,627.3],[110.4,789.6],[110.4,689.1],[94.2,1047.9],[80.9,1725.0],[136.0,514.8],[85.1,1277.9],[130.7,457.0],[102.1,968.6],[137.1,479.8],[104.0,880.2],[136.2,487.2],[113.4,785.1],[94.4,1175.8],[124.5,693.2],[120.5,742.2],[121.1,770.7],[107.8,933.3],[93.3,1118.5],[118.5,684.5],[86.4,1462.7],[121.5,627.3],[118.1,740.5],[102.6,1085.6],[127.9,528.5],[91.6,979.8],[103.4,1071.5],[127.9,583.4],[102.8,1024.0],[122.8,542.5],[116.8,875.7],[136.5,551.4],[139.5,473.5],[123.4,603.4],[128.5,583.6],[89.2,1261.3]],"m_actual":37996,"m_opt":40400},"forecast":{"meses":["2023-01","2023-02","2023-03","2023-04","2023-05","2023-06","2023-07","2023-08","2023-09","2023-10","2023-11","2023-12","2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12"],"ventas":[955,820,1242,1004,1140,1243,1069,1053,1243,1235,1320,1463,964,979,1295,1117,1306,1370,1328,1162,1417,1265,1469,1597,1062,1127,1600,1230,1389,1575,1348,1264,1601,1327,1573,1823],"corte":24,"p1":[964,979,1295,1117,1306,1370,1328,1162,1417,1265,1469,1597],"p2":[1444,1444,1444,1444,1444,1444,1444,1444,1444,1444,1444,1444],"p3":[1205,1160,1479,1293,1426,1516,1411,1341,1542,1459,1599,1688],"mape":[9.5,14.4,5.7]}}};
+/* Textos del curso. Datos numéricos: ver DATA (models.json + nb_series.json). */
+const PASOS = ["Problema","Datos","Modelo","Despliegue","Gobernanza","Valor"];
+const PASO_Q = [
+  "¿Qué decisión de negocio cambia, quién la toma y qué se predice?",
+  "¿Qué datos hay, desde cuándo y con qué calidad?",
+  "¿Qué enfoque se usa, con qué horizonte y contra qué baseline se compara?",
+  "¿Quién actúa con la predicción, cuándo y cómo, dentro del proceso?",
+  "¿Quién responde por errores y sesgos? ¿Hay revisión humana y monitoreo?",
+  "¿Cómo se mide en lo técnico y en dinero? ¿Escaló o se quedó en piloto?"
+];
+const FASES = [
+  ["Problema","Comprensión del negocio","Comprensión del negocio y de los datos"],
+  ["Datos","Comprensión y preparación de datos","Ingeniería de datos"],
+  ["Modelo","Modelado y evaluación","Ingeniería del modelo y aseguramiento de calidad"],
+  ["Despliegue","Despliegue","Despliegue"],
+  ["Gobernanza","(no lo detalla)","Monitoreo y mantenimiento"],
+  ["Valor","(no lo detalla)","Monitoreo y mantenimiento"]
+];
+
+const TIPOS = {
+  trad: {
+    nombre:"Analítica tradicional", pregunta:"¿Qué pasó y por qué pasó?", entrega:"Informes y tableros con datos históricos",
+    consumo:[["Quién lo usa","Gerencia comercial y jefes de tienda"],["Dónde lo ve","Tablero web con filtros, o un reporte mensual"],["Cuándo","Cada día o al cierre de cada mes"],["Qué hace después","Explica lo que ocurrió y corrige lo que salió mal"]],
+    mide:"Exactitud: las cifras del tablero deben cuadrar con la fuente (caja, contabilidad). No se predice nada, así que no hay un resultado futuro contra el cual medirlo.",
+    pasos:[
+      ["Definir la pregunta y los indicadores: ¿cuánto vendimos, dónde y a qué costo?","Lista de indicadores con su definición","Gerencia comercial + analista"],
+      ["Conectar las fuentes (ventas, tiendas, web) y fijar una sola definición para cada cifra.","Diccionario de datos","Ingeniero de datos"],
+      ["Armar el modelo de datos y los cálculos: ventas por canal, tienda y mes.","Tabla lista para consultar","Analista de inteligencia de negocios"],
+      ["Publicar el tablero con filtros y accesos por rol.","Tablero en uso","Analista + TI"],
+      ["Asignar un dueño a cada cifra, controlar permisos y vigilar la calidad de los datos.","Dueño de datos y reglas de acceso","Dueño de datos"],
+      ["Verificar qué decisiones cambió: ¿se corrigió el canal que caía?","Decisiones registradas","Gerencia comercial"]
+    ]
+  },
+  pred: {
+    nombre:"IA predictiva", pregunta:"¿Qué es probable que pase?", entrega:"Una probabilidad o un número para decidir",
+    consumo:[["Quién lo usa","Ejecutivos comerciales que hoy eligen a quién llamar"],["Dónde lo ve","Dentro del CRM: lista ordenada con puntaje y motivos"],["Cuándo","Se recalcula todos los días con los leads nuevos"],["Qué hace después","Llama primero a los de mayor puntaje; el resto sigue en nutrición"]],
+    mide:"Contra lo que ocurrió después: se compara con una regla simple (baseline) usando datos posteriores a los del entrenamiento. Métricas: lift, precisión del grupo contactado, error de pronóstico (MAPE), y al final, soles.",
+    pasos:[
+      ["Elegir una decisión que cambie con la probabilidad: ¿a quién llamo primero? Fijar quién actúa y cuánto vale acertar.","Decisión, métrica de valor y punto de equilibrio","Patrocinador + analista de negocio"],
+      ["Reunir el historial con el resultado conocido (compró o no), solo con datos que existen al momento de decidir. Aquí: 10.000 leads de 24 meses.","Base de entrenamiento y diccionario de datos","Ingeniero de datos + legal"],
+      ["Comparar varios modelos contra una regla simple y probarlos con los meses más recientes, que no vieron al aprender.","Benchmark y modelo elegido","Científico de datos"],
+      ["El puntaje llega al CRM; el vendedor ve la lista ordenada y los motivos de cada puntaje.","Puntaje diario integrado al CRM","Ingeniero de ML + TI + analista de negocio"],
+      ["Tarjeta del modelo, responsables, revisión de sesgos y privacidad, monitoreo de cambios y plan de retiro.","Tarjeta del modelo y matriz de responsables","Comité de modelos + riesgos"],
+      ["Comparar contra un grupo que trabaja sin puntaje y medir la diferencia en soles.","Tablero de resultados en soles","Patrocinador"]
+    ]
+  },
+  gen: {
+    nombre:"IA generativa", pregunta:"¿Puedo crear contenido a partir de una instrucción?", entrega:"Texto, imágenes o código nuevos",
+    consumo:[["Quién lo usa","El equipo comercial, al preparar mensajes"],["Dónde lo ve","Un asistente dentro del correo o del CRM"],["Cuándo","En el momento en que redacta"],["Qué hace después","Revisa, corrige y envía el borrador; la persona firma el mensaje"]],
+    mide:"No se mide como una predicción. Una persona revisa exactitud, tono y fuentes; se mide tiempo ahorrado, calidad según revisores y costo por uso.",
+    pasos:[
+      ["Elegir una tarea acotada, por ejemplo el primer borrador del correo de seguimiento. Definir qué no puede decir.","Caso de uso y reglas de contenido","Jefe comercial + marketing"],
+      ["Reunir el contexto que el asistente puede usar: catálogo, políticas, tono de la marca y los datos de cliente permitidos.","Fuentes autorizadas","Marketing + legal"],
+      ["Elegir el modelo, escribir las instrucciones y probarlas con casos de ejemplo.","Instrucciones y casos de prueba","Analista de IA"],
+      ["Integrar el asistente al correo o al CRM, con revisión humana antes de enviar.","Asistente en uso con revisión","TI + jefe comercial"],
+      ["Definir qué datos no se pueden ingresar, quién revisa, el registro de uso y los límites de la herramienta.","Política de uso","Riesgos + seguridad"],
+      ["Medir tiempo ahorrado por borrador, calidad según revisores y costo por uso.","Tiempo ahorrado y calidad medidos","Jefe comercial"]
+    ]
+  }
+};
+
+const EMAILS = {
+  "seg|cercano":"Hola Camila,\n\nGracias por pasar por nuestra tienda esta semana. Vi que le interesó el vestido azul de la nueva colección. Todavía tenemos tu talla y te lo puedo separar hasta el viernes.\n\n¿Te escribo por WhatsApp para coordinar la prueba?\n\nUn abrazo,\nMarco · Moda Andina",
+  "seg|formal":"Estimada Camila:\n\nAgradecemos su visita a nuestra tienda. Respecto al vestido azul de la nueva colección, mantenemos disponible su talla hasta el viernes.\n\nQuedamos atentos a coordinar una cita de prueba en el horario de su preferencia.\n\nCordialmente,\nMarco Salas, Ejecutivo comercial · Moda Andina",
+  "rea|cercano":"Hola Camila,\n\nHace un tiempo que no te vemos y queríamos contarte que llegó la colección de abrigos. Pensé en ti porque la última vez te gustaron los colores tierra.\n\nSi te animas, esta semana tenemos un 10 % de descuento en tu primera compra de regreso.\n\nUn abrazo,\nMarco · Moda Andina",
+  "rea|formal":"Estimada Camila:\n\nLe informamos que ha llegado la nueva colección de abrigos. Como cliente de nuestra tienda, esta semana puede acceder a un 10 % de descuento en su próxima compra.\n\nSi desea, con gusto le enviamos el catálogo.\n\nCordialmente,\nMarco Salas, Ejecutivo comercial · Moda Andina"
+};
+
+const PREGUNTAS = [
+  { id:"scoring", n:"1", uso:"Scoring de leads", decision:"¿A quién contacto primero?",
+    datos:"Canal, visitas, correos, visitas a precios, cotización pedida, cliente recurrente, monto estimado", metrica:"Tasa de conversión de los leads priorizados",
+    ejemplo:"Ordenar 2.767 leads y llamar solo al 25 % mejor puntuado",
+    calculo:"El cuaderno crea 10.000 leads sintéticos de 24 meses, con picos y valles por temporada. Entrena con los primeros 18 meses y prueba con los últimos 6: son 2.767 leads que el modelo no vio. Ordena esos 2.767 por puntaje, toma el 25 % de arriba y cuenta cuántos compraron. Repite lo mismo ordenando por monto y al azar.",
+    lectura:"Entre los leads que sí podemos llamar, 63 de cada 100 compran con el modelo. Llamando al azar compran 20 de cada 100, y ordenando por monto, 17: el monto no ayuda a distinguir a quien compra. Con un umbral de 70 %, el modelo acierta en 90 de cada 100 leads que marca (precisión), pero solo encuentra 43 de cada 100 compradores (cobertura)." },
+  { id:"propension", n:"2", uso:"Propensión de compra", decision:"¿Quién comprará en los próximos 30 días?",
+    datos:"Historial de compras, recencia, frecuencia", metrica:"Ventas incrementales de la campaña",
+    ejemplo:"Elegir a quién escribir entre 1.200 clientes para comprar en 30 días",
+    calculo:"4.000 clientes sintéticos con días desde la última compra, compras en 12 meses, ticket y apertura de correos. Se entrena con el 70 % y se prueba con el 30 % restante (1.200 clientes). Se ordenan por probabilidad, se agrupan en diez tramos (deciles) y se mide cuánta de la compra real cae en cada tramo.",
+    lectura:"Una campaña dirigida al 30 % con mayor propensión llega al 64 % de quienes realmente compran. Los otros dos tercios de los mensajes se ahorran, o se usan en otra cosa." },
+  { id:"recom", n:"3", uso:"Recomendadores", decision:"¿Qué le ofrezco a cada cliente?",
+    datos:"Navegación, compras y valoraciones", metrica:"Ticket promedio y conversión",
+    ejemplo:"Qué ofrecer a quien compró vestido y zapatos",
+    calculo:"6.000 canastas sintéticas de ocho productos. Con 3.500 canastas se mide qué productos se compran juntos (afinidad). Con las demás se esconde un producto de cada canasta y se comprueba si aparece entre las 3 recomendaciones. Se compara con ofrecer siempre los más vendidos.",
+    lectura:"El producto escondido aparece entre las tres recomendaciones 77 de cada 100 veces; con los más vendidos, 60. La diferencia viene de personalizar según lo que el cliente ya compró." },
+  { id:"pricing", n:"4", uso:"Pricing dinámico", decision:"¿A qué precio y en qué momento?",
+    datos:"Demanda, inventario, competencia, estacionalidad", metrica:"Margen y rotación de inventario",
+    ejemplo:"Subir el precio de S/ 90 sin perder demanda",
+    calculo:"200 pruebas de precio entre S/ 80 y 140, con ruido, como las que haría una tienda al variar precios. Se ajusta la relación entre precio y unidades vendidas; su pendiente es la elasticidad (cuánto cae la demanda cuando sube el precio). Con el costo unitario de S/ 60 se busca el precio de mayor margen total.",
+    lectura:"Con elasticidad estimada de 2,2 el margen total sube cerca de 6 % al pasar de S/ 90 a S/ 108. Es una estimación dentro del rango probado: se valida con una prueba A/B antes de aplicarla." },
+  { id:"forecast", n:"5", uso:"Forecast comercial", decision:"¿Cuánto venderemos y cuándo?",
+    datos:"Ventas históricas, calendario, promociones", metrica:"Error de pronóstico (MAPE) y quiebres de stock",
+    ejemplo:"Pronosticar 12 meses de ventas",
+    calculo:"36 meses de ventas sintéticas con tendencia, estacionalidad y meses de campaña. Se aprende con 24 meses y se pronostican los 12 siguientes de tres formas: repetir el mismo mes del año pasado, un promedio de los últimos 3 meses, y un modelo que conoce el calendario y las promociones. Se calcula el error porcentual medio (MAPE) de cada uno.",
+    lectura:"El modelo con calendario y promociones se equivoca 5,7 % en promedio; repetir el año pasado, 9,5 %. Cada punto de error es stock mal comprado: de más, capital inmovilizado; de menos, ventas perdidas." }
+];
+
+const CASOS = {
+  netflix: {
+    nombre:"Netflix y el recomendador de US$ 1 millón", corto:"Netflix", rubro:"Recomendadores", anio:"2006-2012",
+    resumen:"Entre 2006 y 2009 Netflix ofreció US$ 1 millón a quien mejorara 10 % la precisión de su sistema de recomendación. Un equipo lo logró en 2009, pero Netflix no llevó la solución ganadora a producción.",
+    tiempo:[["2006","Netflix lanza el premio de US$ 1 millón por mejorar 10 % la precisión."],["2007","Netflix lanza su servicio de streaming: cambia el tipo de datos disponibles para los algoritmos."],["2009","Un equipo gana el premio con una combinación de 107 algoritmos."],["2012","Netflix explica en su blog que no llevó la solución ganadora a producción y sí dos algoritmos de un premio parcial."]],
+    pasos:[
+      ["ok","Mejorar 10 % la precisión del sistema de recomendación; la meta estaba clara y se midió con una sola cifra."],
+      ["warn","El concurso usaba unos 100 millones de calificaciones. En producción había más de 5.000 millones, 50 veces más."],
+      ["ok","La solución ganadora combinó 107 algoritmos, con más de 2.000 horas de trabajo según el blog de Netflix."],
+      ["bad","No pasó a producción. Sí pasaron dos algoritmos (factorización de matrices y máquinas de Boltzmann restringidas), tras adaptarlos al volumen real."],
+      ["na","Las fuentes revisadas no detallan quién respondía por el modelo ni cómo lo vigilaban."],
+      ["warn","Las ganancias de precisión no justificaron el esfuerzo de ingeniería, y el negocio pasó del DVD por correo al streaming."]
+    ],
+    tecnico:"El concurso se midió con una sola métrica: el error al predecir calificaciones. La solución ganadora combinaba 107 algoritmos; Netflix evaluó algunos de los métodos nuevos por separado antes de decidir.",
+    gestion:[["Qué se midió técnicamente","Precisión de la predicción de calificaciones (meta: 10 % de mejora)."],["Qué se mide en gestión","Costo de llevarlo a producción y mantenerlo, escala de los datos y si el negocio sigue siendo el mismo."],["La brecha","Una mejora de precisión no es dinero. Cada punto extra de precisión se paga con ingeniería permanente."],["Decisión de gestión","Adoptar solo lo que aporta más de lo que cuesta operar: dos algoritmos sí, el ensamble completo no."]],
+    fuente:"Amatriain y Basilico (2012), Netflix Technology Blog (RC6). Detalle de 107 algoritmos y 2.000 horas: publicación de Netflix, citada por Techdirt (2012)."
+  },
+  zillow: {
+    nombre:"Zillow y los precios algorítmicos", corto:"Zillow", rubro:"Pricing y forecast", anio:"2021",
+    resumen:"Zillow Offers compraba viviendas, las renovaba y las revendía, apoyándose en el estimador de precios Zestimate. En noviembre de 2021 la junta decidió cerrar la operación.",
+    tiempo:[["2021 (3T)","Zillow reporta un castigo de inventario de US$ 304 millones en el tercer trimestre."],["Nov. 2021","La junta decide cerrar Zillow Offers por la impredecibilidad de los precios y por límites de capacidad."],["Nov. 2021","Anuncia una reducción de 25 % de la plantilla, de más de 6.400 empleados."],["2021 (año)","El reporte anual consigna un castigo de inventario de US$ 407,9 millones en todo el año."]],
+    pasos:[
+      ["warn","Comprar viviendas con capital propio, renovarlas y revenderlas. Estimar el precio de hoy no es lo mismo que pronosticar el precio de reventa."],
+      ["warn","El reto declarado: pronosticar el precio de las casas a 3 a 6 meses, en un mercado que cambiaba más rápido que nunca."],
+      ["warn","Un estimador de precios (Zestimate) apoyaba las ofertas de compra."],
+      ["bad","Había comprado casas a precios más altos que los que podía obtener al venderlas."],
+      ["na","Pregunta abierta para la clase: ¿quién fijaba el límite de exposición y cuándo se revisaba?"],
+      ["bad","Castigo de US$ 304 M en el tercer trimestre y de US$ 407,9 M en todo 2021; cierre de la operación y 25 % menos de plantilla."]
+    ],
+    tecnico:"Un modelo puede estimar bien el precio de hoy y, aun así, fallar al pronosticar a 3 a 6 meses cuando el mercado cambia de régimen. Lectura para discusión; no es un hallazgo de la empresa.",
+    gestion:[["Qué se midió técnicamente","Error del estimador de precios (Zestimate) frente al precio de venta."],["Qué se mide en gestión","Margen por vivienda después de renovar y mantener, y capital expuesto mientras se vende."],["La brecha","Un error pequeño del modelo, multiplicado por miles de viviendas y por capital propio, se vuelve una pérdida."],["Decisión de gestión","Tope de exposición y revisión humana cuando el mercado cambia de régimen."]],
+    fuente:"Zillow Group, Formularios 10-Q y 10-K (RC7); CBS News y CNN Business (nov. 2021). Los US$ 304 M son parte de los US$ 407,9 M del año."
+  },
+  mindjet: {
+    nombre:"Mindjet y el score de leads", corto:"Mindjet", rubro:"Scoring de leads", anio:"2014",
+    resumen:"Mindjet, empresa de software colaborativo, recibía entre 40.000 y 75.000 usuarios de prueba gratuita por mes. Solo 4 % de los leads que marketing pasaba a ventas se convertía.",
+    tiempo:[["Antes","40.000 a 75.000 usuarios de prueba por mes; 4 % de los leads pasados a ventas se convertía y ventas nunca llegaba a cerca de 70 %."],["Proyecto","Un proveedor externo construye el score con datos del CRM, de la automatización de marketing y externos."],["Operación","Los leads se dividen en cinco grupos: ventas recibe los dos primeros y el resto vuelve a campañas de nutrición."],["Resultado","Conversión global de 4 % a 12 %, según el artículo."]],
+    pasos:[
+      ["ok","Decidir qué leads reciben el tiempo del equipo de ventas, que no llegaba a cerca de 70 % de ellos."],
+      ["ok","Datos del CRM y de la automatización de marketing, más datos externos de cada empresa, por ejemplo cuántas oficinas tiene."],
+      ["ok","Un proveedor externo construyó el score. Una señal inesperada, tener varias oficinas, terminó como pregunta de la primera llamada."],
+      ["ok","Cinco grupos de leads: ventas atiende los dos primeros; el resto vuelve a campañas de nutrición."],
+      ["na","El artículo no describe quién vigilaba el modelo ni cómo se revisaba."],
+      ["warn","De 4 % a 12 % de conversión global; más de 20 % de cierre previsto en el grupo superior y menos de 3 % en el 60 % inferior. Cifras del artículo, no verificadas de forma independiente."]
+    ],
+    tecnico:"El score salió de datos propios más datos externos. El artículo no separa el efecto del score del efecto de enviar el resto a campañas de nutrición.",
+    gestion:[["Qué se midió técnicamente","Conversión por grupo de leads (grupo superior frente al 60 % inferior)."],["Qué se mide en gestión","Ventas adicionales por mes menos el costo del score y de operar el proceso."],["La brecha","El artículo atribuye la mejora al score y a la nueva forma de trabajar los leads; se necesita un grupo de control para separarlas."],["Decisión de gestión","Escalar mientras el valor neto sea positivo y mantener un grupo de control para confirmarlo."]],
+    fuente:"Sluis (2014), CRM Magazine (RC13). Cifras reportadas por el artículo, no verificadas de forma independiente."
+  }
+};
+const ESTADO = {ok:["Cumplió","good"], warn:["En riesgo","warn"], bad:["Falló","bad"], na:["Sin información","acc"]};
+
+const MODELOS = {
+  logistica:{ nombre:"Regresión logística", corto:"Logística",
+    frase:"Suma puntos a favor y en contra de cada señal y convierte el total en una probabilidad.",
+    como:"Aprende un peso para cada dato: visitas, visitas a precios, cotización pedida, cliente recurrente, correo abierto, días sin contacto, canal y mes. El puntaje es la suma de esos pesos, expresada como porcentaje.",
+    uso:"Scoring de leads, abandono de clientes y riesgo de impago. Es el punto de partida habitual cuando se necesita explicar cada puntaje.",
+    bueno:"Las señales son claras: pedir cotización, ver precios y ser cliente recurrente suben mucho la compra, y más días sin contacto la bajan. Se explica lead por lead, es fácil de auditar y, con 10.000 casos, ordena casi igual que los modelos complejos.",
+    limite:"No capta bien efectos que cambian de golpe o se combinan, como \"abrió el correo y fue contactado hace menos de una semana\", salvo que alguien los agregue a mano." },
+  arbol:{ nombre:"Árbol de decisión (3 niveles)", corto:"Árbol",
+    frase:"Hace preguntas de sí o no hasta llegar a un grupo de leads parecidos, y reporta cuántos de ese grupo compraron.",
+    como:"Divide la base con la señal que mejor separa a compradores de no compradores. Con tres niveles queda en 8 grupos, y cada lead recibe la tasa de compra de su grupo.",
+    uso:"Reglas de segmentación que el área comercial puede leer y aplicar sin sistemas, y reglas para explicar a un comité.",
+    bueno:"Se lee como reglas de negocio y deja ver umbrales concretos, como \"contactado hace 7 días o menos\". Sirve para conversar con el área comercial antes de usar un modelo más complejo.",
+    limite:"Solo entrega 8 valores distintos, por lo que muchos leads empatan y el orden fino se pierde. Un cambio pequeño en los datos puede cambiar las reglas." },
+  bosque:{ nombre:"Bosque aleatorio", corto:"Bosque",
+    frase:"Promedia cientos de árboles, cada uno entrenado con una muestra distinta de los datos.",
+    como:"Entrena 300 árboles, cada uno con una parte de los leads y de las variables. El puntaje es el promedio de sus votos.",
+    uso:"Scoring y propensión con muchas variables y relaciones irregulares; funciona bien sin mucho ajuste previo.",
+    bueno:"Capta combinaciones y cambios de golpe sin que nadie los defina, y es estable cuando los datos traen ruido, como pasa con los leads de redes en campañas.",
+    limite:"Es más opaco: explica qué variables pesan, no cada decisión individual. Pesa más y tarda más en actualizarse." },
+  boosting:{ nombre:"Boosting (gradiente)", corto:"Boosting",
+    frase:"Construye árboles pequeños en cadena; cada uno corrige los errores del anterior.",
+    como:"Entrena 250 árboles de poca profundidad, uno tras otro. Cada árbol nuevo se concentra en los leads que los anteriores puntuaron mal.",
+    uso:"Scoring y propensión en tablas con miles de casos; suele estar entre los de mejor ordenamiento en datos de este tipo.",
+    bueno:"Aprovecha la temporada y las combinaciones de señales, y suele dar el mejor orden en el 25 % superior, que es donde se decide a quién llamar.",
+    limite:"Exige más cuidado para no sobreajustar y es más difícil de explicar y auditar. Aquí su ventaja sobre la regresión logística es mínima." },
+  bayes:{ nombre:"Naive Bayes", corto:"Naive Bayes",
+    frase:"Trata cada señal como si fuera independiente y combina la evidencia que aporta cada una.",
+    como:"Para cada señal calcula qué tan típica es en compradores y en no compradores, y multiplica esas evidencias como si las señales no se influyeran entre sí.",
+    uso:"Clasificación rápida con poca historia: filtros de spam, clasificación de textos. Sirve como primera referencia.",
+    bueno:"Es muy rápido y barato, y da un primer orden razonable con poca historia. Sirve para saber si un modelo más complejo realmente aporta algo.",
+    limite:"Sus probabilidades salen extremas, cerca de 0 o de 100, aunque el orden sea razonable; y se equivoca cuando las señales se repiten entre sí, como visitas y correo abierto. Mide peor que los demás." }
+};
+const VARNAMES = {visitas_30d:"Visitas web (30 d)", abrio_correo:"Abrió el correo", monto_estimado:"Monto estimado", dias_ultimo_contacto:"Días desde el último contacto", canal:"Canal", mes:"Mes del año", visitas_precios:"Visitas a precios", pidio_cotizacion:"Pidió cotización", cliente_recurrente:"Cliente recurrente"};
+
+/* Laboratorio de IA predictiva · lógica de la página. Requiere DATA, content.js */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = (n, d = 0) => Number(n).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const MCOL = { logistica: "var(--c1)", arbol: "var(--c2)", bosque: "var(--c3)", boosting: "var(--c4)", bayes: "var(--c5)" };
+const MKEYS = ["logistica", "arbol", "bosque", "boosting", "bayes"];
+const MES3 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const mesLab = m => { const [y, mm] = m.split("-"); return MES3[+mm - 1] + "-" + y.slice(2); };
+const D = DATA, M = D.m, NB = D.nb;
+const state = { tipo: "pred", paso: 2, pq: "scoring", caso: "netflix", model: "logistica", sortDir: -1, lead: null };
+
+/* ---------- gráfico de líneas (SVG) ---------- */
+function lineChart(o) {
+  const w = o.w || 640, h = o.h || 300, m = Object.assign({ l: 48, r: 16, t: 16, b: 42 }, o.m || {});
+  const iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const X = v => m.l + (v - o.xmin) / (o.xmax - o.xmin) * iw, Y = v => m.t + ih - (v - o.ymin) / (o.ymax - o.ymin) * ih;
+  let s = `<svg class="ch" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.aria || "Gráfico")}">`;
+  (o.shades || []).forEach(sh => {
+    s += `<rect x="${X(sh.x0)}" y="${m.t}" width="${X(sh.x1) - X(sh.x0)}" height="${ih}" fill="${sh.color}" opacity="${sh.op || 0.12}"/>`;
+    if (sh.label) s += `<text x="${X(sh.x0) + 5}" y="${m.t + 13}">${sh.label}</text>`;
+  });
+  (o.yt || []).forEach(v => { s += `<line class="grid" x1="${m.l}" x2="${w - m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${m.l - 7}" y="${Y(v) + 4}" text-anchor="end">${(o.yf || (x => x))(v)}</text>`; });
+  (o.xt || []).forEach(v => { s += `<text x="${X(v)}" y="${h - m.b + 17}" text-anchor="middle">${(o.xf || (x => x))(v)}</text>`; });
+  s += `<line class="axis" x1="${m.l}" x2="${w - m.r}" y1="${m.t + ih}" y2="${m.t + ih}"/>`;
+  if (o.xl) s += `<text x="${m.l + iw / 2}" y="${h - 6}" text-anchor="middle">${o.xl}</text>`;
+  if (o.yl) s += `<text transform="translate(13 ${m.t + ih / 2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  (o.series || []).forEach(se => {
+    const d = se.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+    s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width || 2.5}" ${se.dash ? `stroke-dasharray="${se.dash}"` : ""} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  (o.vlines || []).forEach(v => {
+    s += `<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${m.t + ih}" stroke="${v.color}" stroke-width="1.5" ${v.dash ? `stroke-dasharray="${v.dash}"` : ""}/>`;
+    if (v.label) s += `<text class="lab" x="${X(v.x) + (v.right === false ? -5 : 5)}" y="${m.t + (v.dy || 28)}" text-anchor="${v.right === false ? "end" : "start"}" style="fill:${v.color}">${v.label}</text>`;
+  });
+  (o.dots || []).forEach(d => {
+    s += `<circle cx="${X(d.x)}" cy="${Y(d.y)}" r="5" fill="${d.color}" stroke="var(--surface)" stroke-width="2"/>`;
+    if (d.label) s += `<text class="lab" x="${X(d.x) + (d.dx ?? 8)}" y="${Y(d.y) + (d.dy ?? -8)}" text-anchor="${d.anchor || "start"}" style="fill:${d.color}">${d.label}</text>`;
+  });
+  return s + "</svg>";
+}
+const legend = items => `<div class="legend">${items.map(i => `<span><i style="background:${i[1]}"></i>${i[0]}</span>`).join("")}</div>`;
+const idx = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+/* ---------- navegación por pestañas ---------- */
+const TABS = ["analitica", "preguntas", "casos", "dinamica"];
+const built = {};
+function show(id) {
+  if (!TABS.includes(id)) id = "analitica";
+  TABS.forEach(t => { $("#tab-" + t).classList.toggle("on", t === id); $("#btn-" + t).setAttribute("aria-selected", t === id); });
+  if (!built[id]) { built[id] = 1; ({ analitica: build1, preguntas: build2, casos: build3, dinamica: build4 })[id](); }
+}
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+/* =====================================================
+   PESTAÑA 1 · Tres tipos de analítica (diapositiva 10)
+   ===================================================== */
+const VENT = { Web: [182, 171, 198, 205], Tienda: [240, 228, 251, 262], Redes: [96, 88, 110, 118], Referido: [41, 39, 47, 50] };
+const TICKET = { Web: 150, Tienda: 190, Redes: 120, Referido: 210 };
+const MESN = ["Ene", "Feb", "Mar", "Abr"];
+const MOTIVOS = {
+  mas: { visitas_30d: l => `${l.visitas_30d} visitas web`, abrio_correo: () => "abrió el correo", dias_ultimo_contacto: l => `contacto reciente (${l.dias_ultimo_contacto} d)`, canal: l => `viene de ${l.canal}`, visitas_precios: l => `vio precios ${l.visitas_precios} veces`, pidio_cotizacion: () => "pidió cotización", cliente_recurrente: () => "cliente recurrente" },
+  menos: { visitas_30d: l => `pocas visitas (${l.visitas_30d})`, abrio_correo: () => "no abrió el correo", dias_ultimo_contacto: l => `${l.dias_ultimo_contacto} días sin contacto`, canal: l => `${l.canal} convierte menos`, visitas_precios: () => "no vio precios", pidio_cotizacion: () => "no pidió cotización", cliente_recurrente: () => "cliente nuevo" }
+};
+function build1() {
+  const root = $("#tab-analitica");
+  root.innerHTML = `
+  <span class="eyebrow">Diapositiva 10 · Utilidad</span>
+  <h2 class="sec">Tres tipos de analítica e IA: cómo se ve, cómo se consume y cómo se construye</h2>
+  <p class="lead">Elige un tipo. A la izquierda aparece una interfaz de ejemplo que puedes tocar; abajo, el proceso para llegar a ella con las seis etapas del programa, equivalentes a CRISP-DM.</p>
+  <div class="seg" id="tipoSeg" role="group" aria-label="Tipo de analítica">${Object.entries(TIPOS).map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === state.tipo}">${t.nombre}</button>`).join("")}</div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card pad"><div class="row" style="justify-content:space-between"><span class="eyebrow">Así se ve</span><span class="chip" id="tipoPreg"></span></div><div id="mock" style="margin-top:10px"></div></div>
+    <div class="stack"><div class="card pad" id="consumo"></div><div class="card pad" id="mide"></div></div>
+  </div>
+  <div class="card pad" style="margin-top:18px">
+    <div class="row" style="justify-content:space-between"><div><span class="eyebrow">Proceso para lograrlo</span><h3 class="sec" id="procTit" style="margin-top:2px"></h3></div></div>
+    <div class="steps" id="steps" style="margin-top:12px"></div><div id="pasoDet"></div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">¿De dónde salen estas seis etapas?</summary>
+      <div class="scroll"><table class="t" style="margin-top:8px"><thead><tr><th>Etapa del programa</th><th>CRISP-DM (2000)</th><th>CRISP-ML(Q) (2021)</th></tr></thead><tbody>${FASES.map(f => `<tr><td><b>${f[0]}</b></td><td>${f[1]}</td><td>${f[2]}</td></tr>`).join("")}</tbody></table></div>
+      <p class="small muted" style="margin-top:8px">CRISP-DM fue pensado para proyectos de minería de datos y se detiene en el despliegue. CRISP-ML(Q) agrega aseguramiento de calidad y monitoreo del modelo una vez en uso, que en el programa llamamos Gobernanza y Valor. La versión para IA generativa es una adaptación propia del curso.</p>
+    </details>
+  </div>
+  <p class="foot">Interfaces de ejemplo con datos sintéticos de Moda Andina (caso ficticio). Fuentes: Chapman et al. (2000), CRISP-DM 1.0; Studer et al. (2021), «Towards CRISP-ML(Q)», Machine Learning and Knowledge Extraction.</p>`;
+  $("#tipoSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.tipo = b.dataset.k; state.paso = 2; renderTipo(); });
+  renderTipo();
+}
+function renderTipo() {
+  const t = TIPOS[state.tipo];
+  $$("#tipoSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === state.tipo));
+  $("#tipoPreg").textContent = t.pregunta;
+  $("#consumo").innerHTML = `<span class="eyebrow">Cómo se consume</span><dl class="detail" style="border:0;padding:0;margin:8px 0 0;background:none"><dl style="display:grid;grid-template-columns:120px 1fr;gap:8px 12px;margin:0">${t.consumo.map(c => `<dt class="small muted" style="font-weight:700">${c[0]}</dt><dd style="margin:0">${c[1]}</dd>`).join("")}</dl></dl><p class="small muted" style="margin-top:10px"><b>Qué entrega:</b> ${t.entrega}</p>`;
+  $("#mide").innerHTML = `<span class="eyebrow">Cómo se evalúa</span><p style="margin-top:6px">${t.mide}</p>`;
+  $("#procTit").textContent = `${t.nombre}: seis etapas`;
+  $("#steps").innerHTML = PASOS.map((p, i) => `<button class="step" data-i="${i}" aria-pressed="${i === state.paso}"><span class="n">${i + 1}</span><b>${p}</b><small>${t.pasos[i][2]}</small></button>`).join("");
+  $$("#steps .step").forEach(b => b.addEventListener("click", () => { state.paso = +b.dataset.i; renderPaso(); }));
+  renderPaso();
+  ({ trad: mockTrad, pred: mockPred, gen: mockGen })[state.tipo]();
+}
+function renderPaso() {
+  const t = TIPOS[state.tipo], i = state.paso, p = t.pasos[i];
+  $$("#steps .step").forEach(b => b.setAttribute("aria-pressed", +b.dataset.i === i));
+  $("#pasoDet").innerHTML = `<div class="detail"><b>${i + 1}. ${PASOS[i]}</b> <span class="muted small">· ${PASO_Q[i]}</span><dl><dt>Qué se hace</dt><dd>${p[0]}</dd><dt>Entregable</dt><dd>${p[1]}</dd><dt>Quién responde</dt><dd>${p[2]}</dd><dt>CRISP-DM</dt><dd class="muted">${FASES[i][1]} · CRISP-ML(Q): ${FASES[i][2]}</dd></dl></div>`;
+}
+function mockTrad() {
+  let mes = 3, sel = null;
+  const el = $("#mock");
+  const draw = () => {
+    const canales = Object.keys(VENT), val = c => VENT[c][mes], tot = canales.reduce((a, c) => a + val(c), 0);
+    const use = sel ? [sel] : canales, ventas = use.reduce((a, c) => a + val(c), 0), pedidos = use.reduce((a, c) => a + val(c) * 1000 / TICKET[c], 0);
+    const prev = mes ? use.reduce((a, c) => a + VENT[c][mes - 1], 0) : null, max = Math.max(...canales.map(val));
+    const tiendas = [["Lima Centro", .36], ["Miraflores", .29], ["San Isidro", .20], ["Arequipa", .15]];
+    el.innerHTML = `<div class="win"><div class="bar"><i></i><i></i><i></i><b>Tablero · Ventas por canal y tienda</b></div><div class="body">
+      <div class="seg" role="group" aria-label="Mes" style="margin-bottom:12px">${MESN.map((m, i) => `<button data-m="${i}" aria-pressed="${i === mes}" style="padding:5px 14px">${m}</button>`).join("")}</div>
+      <div class="kpis"><div class="kpi"><small>Ventas (S/ miles)${sel ? " · " + sel : ""}</small><b>${fmt(ventas)}</b></div><div class="kpi"><small>Pedidos</small><b>${fmt(pedidos)}</b></div><div class="kpi"><small>Vs. mes anterior</small><b>${prev ? (ventas / prev - 1 >= 0 ? "+" : "") + fmt((ventas / prev - 1) * 100, 1) + " %" : "—"}</b></div></div>
+      <h4 class="small" style="margin:14px 0 4px">Ventas por canal <span class="muted">(toca una barra para filtrar)</span></h4>
+      ${canales.map(c => `<div class="hbar" data-c="${c}" style="cursor:pointer;opacity:${sel && sel !== c ? .45 : 1}"><span>${c}</span><span class="t"><i style="width:${val(c) / max * 100}%"></i></span><span class="num">${val(c)}</span></div>`).join("")}
+      <h4 class="small" style="margin:14px 0 4px">Tiendas físicas (S/ miles)</h4>
+      <table class="t"><tbody>${tiendas.map(t => `<tr><td>${t[0]}</td><td class="num" style="text-align:right">${fmt(VENT.Tienda[mes] * t[1])}</td></tr>`).join("")}</tbody></table></div></div>
+      <p class="small muted" style="margin-top:8px">Responde qué pasó. Para saber qué hará cada cliente nuevo hace falta un modelo.</p>`;
+    $$("[data-m]", el).forEach(b => b.addEventListener("click", () => { mes = +b.dataset.m; draw(); }));
+    $$("[data-c]", el).forEach(b => b.addEventListener("click", () => { sel = sel === b.dataset.c ? null : b.dataset.c; draw(); }));
+  };
+  draw();
+}
+function mockPred() {
+  const el = $("#mock"), leads = [...M.leads].sort((a, b) => b.logistica - a.logistica).slice(0, 8);
+  let cap = 5, sel = leads[0].id;
+  const draw = () => {
+    const l = leads.find(x => x.id === sel), why = ["mas", "menos"].map(k => l.motivos[k].map(g => `<span class="chip ${k === "mas" ? "good" : "bad"}">${k === "mas" ? "+" : "−"} ${MOTIVOS[k][g](l)}</span>`).join(" ")).join(" ");
+    el.innerHTML = `<div class="win"><div class="bar"><i></i><i></i><i></i><b>CRM · Leads de hoy ordenados por probabilidad de compra</b></div><div class="body">
+      <label class="ctl">Hoy puedo llamar a ${cap} leads<input type="range" id="cap" min="1" max="8" value="${cap}"></label>
+      <div class="scroll"><table class="t" style="margin-top:8px"><thead><tr><th>Lead</th><th>Canal</th><th>Probabilidad de compra</th><th>Acción</th></tr></thead><tbody>
+      ${leads.map((x, i) => `<tr class="clk ${x.id === sel ? "sel" : ""}" data-id="${x.id}"><td class="mono"><b>${x.id}</b></td><td>${x.canal}</td><td><span class="scorebar"><i style="width:${x.logistica}%"></i></span><span class="num">${fmt(x.logistica)} %</span></td><td>${i < cap ? '<span class="pill go">Llamar hoy</span>' : '<span class="pill no">Nutrición</span>'}</td></tr>`).join("")}</tbody></table></div>
+      <div class="detail" style="margin-top:12px"><b class="mono">${l.id}</b> · ${l.canal} · ${l.visitas_30d} visitas · correo ${l.abrio_correo ? "abierto" : "sin abrir"} · ${l.dias_ultimo_contacto} días sin contacto
+      <div class="row" style="margin-top:8px"><span class="small muted">Por qué este puntaje:</span> ${why || '<span class="muted small">sin señales fuertes</span>'}</div></div></div></div>
+      <p class="small muted" style="margin-top:8px">El ejecutivo no ve fórmulas: ve una lista, un porcentaje y los motivos. Los puntajes son los de la regresión logística de la pestaña 4.</p>`;
+    $("#cap", el).addEventListener("input", e => { cap = +e.target.value; draw(); $("#cap").focus(); });
+    $$("tr.clk", el).forEach(r => r.addEventListener("click", () => { sel = r.dataset.id; draw(); }));
+  };
+  draw();
+}
+function mockGen() {
+  const el = $("#mock");
+  let obj = "seg", ton = "cercano";
+  const draw = () => {
+    el.innerHTML = `<div class="win"><div class="bar"><i></i><i></i><i></i><b>Asistente comercial · Borrador de correo</b></div><div class="body stack" style="gap:12px">
+      <div class="grid2" style="gap:10px"><label class="ctl">Objetivo<select id="g-o"><option value="seg" ${obj === "seg" ? "selected" : ""}>Seguimiento tras una visita a tienda</option><option value="rea" ${obj === "rea" ? "selected" : ""}>Reactivar a un cliente que no compra hace meses</option></select></label>
+      <label class="ctl">Tono<select id="g-t"><option value="cercano" ${ton === "cercano" ? "selected" : ""}>Cercano</option><option value="formal" ${ton === "formal" ? "selected" : ""}>Formal</option></select></label></div>
+      <div class="email">${esc(EMAILS[obj + "|" + ton])}</div>
+      <div class="note">Texto de ejemplo escrito de antemano: un asistente real lo genera al momento. Siempre lo revisa una persona antes de enviar.</div>
+      <div class="row"><span class="chip">Revisar nombre y producto</span><span class="chip">Confirmar descuento vigente</span><span class="chip">Cuidar datos del cliente</span></div></div></div>
+      <p class="small muted" style="margin-top:8px">Crea un texto nuevo a partir de una instrucción. No predice nada, así que no se mide contra un resultado futuro.</p>`;
+    $("#g-o", el).addEventListener("change", e => { obj = e.target.value; draw(); });
+    $("#g-t", el).addEventListener("change", e => { ton = e.target.value; draw(); });
+  };
+  draw();
+}
+
+/* =====================================================
+   PESTAÑA 2 · Cinco preguntas predictivas (diapositivas 11 y 12)
+   ===================================================== */
+function build2() {
+  const root = $("#tab-preguntas");
+  root.innerHTML = `
+  <span class="eyebrow">Diapositivas 11 y 12 · Utilidad</span>
+  <h2 class="sec">Cinco preguntas predictivas del área comercial, con su ejemplo</h2>
+  <p class="lead">Cada pregunta tiene una decisión, una referencia simple y un resultado. Elige una y mueve el control: lo que ves es el resultado que mostró el cuaderno, con datos sintéticos de Moda Andina.</p>
+  <div class="pick" id="pq">${PREGUNTAS.map(p => `<button class="pk" data-id="${p.id}" aria-pressed="${p.id === state.pq}"><span class="n">${p.n}</span><b>${p.uso}</b><small>${p.decision}</small></button>`).join("")}</div>
+  <div id="pqPanel" style="margin-top:16px"></div>`;
+  $("#pq").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.pq = b.dataset.id; renderPQ(); });
+  renderPQ();
+}
+function renderPQ() {
+  $$("#pq .pk").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === state.pq));
+  const p = PREGUNTAS.find(x => x.id === state.pq);
+  $("#pqPanel").innerHTML = `<div class="grid2">
+    <div class="card pad"><div class="eyebrow">Pruébalo</div><h3 class="sec" style="margin:2px 0 10px">${p.ejemplo}</h3><div id="demo"></div></div>
+    <div class="stack">
+      <div class="card pad"><div class="eyebrow">Qué mostró el cuaderno</div><p style="margin-top:6px"><b>${p.lectura}</b></p>
+        <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">¿Cómo se calculó?</summary><p class="small" style="margin-top:6px">${p.calculo}</p></details></div>
+      <div class="card pad"><div class="eyebrow">Ficha de la pregunta</div><dl class="qa" style="margin:0"><dt>Decisión que soporta</dt><dd>${p.decision}</dd><dt>Datos típicos</dt><dd>${p.datos}</dd><dt>Métrica de negocio</dt><dd>${p.metrica}</dd></dl></div>
+    </div></div>
+    <p class="foot">Datos sintéticos de Moda Andina, generados en el cuaderno de la sesión (Partes A y C). No provienen de ninguna empresa real.</p>`;
+  ({ scoring: demoScoring, propension: demoPropension, recom: demoRecom, pricing: demoPricing, forecast: demoForecast })[state.pq]();
+}
+const tile = (a, b, c, hl, sm) => `<div class="tile ${hl ? "hl" : ""}"><small>${a}</small><b${sm ? ' style="font-size:21px;white-space:nowrap"' : ""}>${b}</b>${c ? `<em>${c}</em>` : ""}</div>`;
+function demoScoring() {
+  const S = NB.scoring, el = $("#demo");
+  el.innerHTML = `<label class="ctl"><span>Capacidad: llamo al <span id="sv" class="num"></span> % de los leads</span><input id="sl" type="range" min="5" max="100" step="1" value="25"></label><div id="out" style="margin-top:12px"></div>`;
+  const up = () => {
+    const p = +$("#sl", el).value; $("#sv", el).textContent = p;
+    const m = S.prec.modelo[p], mo = S.prec.monto[p], az = S.tasa;
+    $("#out", el).innerHTML = `<div class="grid3" style="margin-bottom:12px">${tile("Con el modelo", fmt(m) + " %", "de los llamados compran", 1)}${tile("Ordenando por monto", fmt(mo) + " %", "compran")}${tile("Al azar", fmt(az) + " %", "compran")}</div>
+      ${lineChart({ aria: "Compras captadas según el porcentaje de leads contactados", xmin: 0, xmax: 100, ymin: 0, ymax: 100, xt: [0, 25, 50, 75, 100], yt: [0, 25, 50, 75, 100], xf: v => v + " %", yf: v => v + " %", xl: "Leads contactados (ordenados de mayor a menor puntaje)", yl: "Compras captadas",
+        series: [{ pts: S.gain.azar.map((v, i) => [i, v]), color: "var(--muted)", dash: "5 5", width: 2 }, { pts: S.gain.monto.map((v, i) => [i, v]), color: "var(--c3)", width: 2.5 }, { pts: S.gain.modelo.map((v, i) => [i, v]), color: "var(--accent)", width: 3 }],
+        vlines: [{ x: p, color: "var(--ink)", dash: "3 3" }], dots: [{ x: p, y: S.gain.modelo[p], color: "var(--accent)", label: fmt(S.gain.modelo[p]) + " % de las compras", dx: p > 60 ? 10 : -10, anchor: p > 60 ? "start" : "end", dy: p > 60 ? 20 : -10 }] })}
+      ${legend([["Modelo (regresión logística)", "var(--accent)"], ["Ordenar por monto", "var(--c3)"], ["Al azar", "var(--muted)"]])}
+      <p class="small muted" style="margin-top:6px">Con el 25 % de capacidad, el modelo logra ${fmt(m / az, 1)} veces la tasa del azar. Ordenar por monto no supera al azar.</p>`;
+  };
+  $("#sl", el).addEventListener("input", up); up();
+}
+function demoPropension() {
+  const P = NB.propension, el = $("#demo");
+  el.innerHTML = `<label class="ctl"><span>Contacto al <span id="sv" class="num"></span> % de los clientes con mayor propensión</span><input id="sl" type="range" min="5" max="100" value="30"></label><div id="out" style="margin-top:12px"></div>`;
+  const up = () => {
+    const p = +$("#sl", el).value; $("#sv", el).textContent = p; const g = P.gain[p], nd = Math.ceil(p / 10);
+    const bw = 300 / 10;
+    const bars = P.deciles.map((v, i) => `<rect x="${40 + i * bw + 4}" y="${110 - v * 1.5}" width="${bw - 8}" height="${v * 1.5}" rx="3" fill="${i < nd ? "var(--accent)" : "var(--line)"}"/><text x="${40 + i * bw + bw / 2}" y="${126}" text-anchor="middle">${i + 1}</text><text x="${40 + i * bw + bw / 2}" y="${105 - v * 1.5}" text-anchor="middle" class="lab">${fmt(v)}</text>`).join("");
+    $("#out", el).innerHTML = `<div class="grid3" style="margin-bottom:12px">${tile("Compras captadas", fmt(g) + " %", "de quienes compran de verdad", 1)}${tile("Mensajes ahorrados", fmt(100 - p) + " %", "de la base")}${tile("Veces mejor que el azar", fmt(g / p, 1) + "×", "")}</div>
+      ${lineChart({ aria: "Curva de captura de compras", h: 250, xmin: 0, xmax: 100, ymin: 0, ymax: 100, xt: [0, 25, 50, 75, 100], yt: [0, 25, 50, 75, 100], xf: v => v + " %", yf: v => v + " %", xl: "Clientes contactados", yl: "Compras captadas",
+        series: [{ pts: idx(101, i => [i, i]), color: "var(--muted)", dash: "5 5", width: 2 }, { pts: P.gain.map((v, i) => [i, v]), color: "var(--accent)", width: 3 }], vlines: [{ x: p, color: "var(--ink)", dash: "3 3" }], dots: [{ x: p, y: g, color: "var(--accent)", dx: p > 60 ? 10 : -10, anchor: p > 60 ? "start" : "end", dy: p > 60 ? 20 : -10, label: fmt(g) + " %" }] })}
+      <h4 class="small" style="margin:12px 0 0">Compra real por tramo de propensión (% que compró)</h4>
+      <div style="max-width:420px"><svg class="ch" viewBox="0 0 360 135" role="img" aria-label="Compra real por decil de propensión">${bars}</svg></div><p class="small muted">Tramo 1 = clientes con mayor propensión; el azul son los tramos incluidos en la campaña.</p>`;
+  };
+  $("#sl", el).addEventListener("input", up); up();
+}
+function demoRecom() {
+  const R = NB.recom, el = $("#demo"); let cart = new Set(["Vestido", "Zapatos"]);
+  const draw = () => {
+    const c = [...cart], scores = R.prod.map((p, j) => [p, c.reduce((a, q) => a + R.lift[R.prod.indexOf(q)][j], 0)]).filter(x => !cart.has(x[0])).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const pop = R.popular.map((p, i) => [p, R.pop_share[i]]).filter(x => !cart.has(x[0])).slice(0, 3), mx = Math.max(1, ...scores.map(s => s[1]));
+    el.innerHTML = `<p class="small muted" style="margin-bottom:6px">El cliente ya compró (toca para cambiar):</p>
+      <div class="seg" role="group" aria-label="Productos comprados">${R.prod.map(p => `<button data-p="${p}" aria-pressed="${cart.has(p)}">${p}</button>`).join("")}</div>
+      <div class="grid2" style="margin-top:14px;gap:12px"><div><h4 class="small">Modelo de afinidad: qué ofrecer</h4>${c.length ? scores.map(s => `<div class="hbar"><span><b>${s[0]}</b></span><span class="t"><i style="width:${s[1] / mx * 100}%"></i></span><span class="num small">${fmt(s[1], 1)}</span></div>`).join("") : '<p class="muted small">Elige al menos un producto.</p>'}</div>
+      <div><h4 class="small">Más vendidos: lo mismo para todos</h4>${pop.map(s => `<div class="hbar"><span>${s[0]}</span><span class="t"><i style="width:${s[1]}%;background:var(--muted)"></i></span><span class="num small">${fmt(s[1])} %</span></div>`).join("")}</div></div>
+      <div class="grid2" style="margin-top:12px;gap:12px">${tile("Acierto del modelo", fmt(R.hit_modelo) + " %", "el producto oculto está en las 3 sugeridas", 1)}${tile("Acierto con los más vendidos", fmt(R.hit_popular) + " %", "")}</div>
+      <p class="small muted" style="margin-top:8px">Los números de la izquierda suman la afinidad de cada producto con lo que ya compró: más alto, más probable que lo compre junto.</p>`;
+    $$("[data-p]", el).forEach(b => b.addEventListener("click", () => { cart.has(b.dataset.p) ? cart.delete(b.dataset.p) : cart.add(b.dataset.p); draw(); }));
+  };
+  draw();
+}
+function demoPricing() {
+  const P = NB.pricing, el = $("#demo"), dem = p => Math.exp(P.interc) * Math.pow(p, P.pend), mar = p => (p - P.costo) * dem(p);
+  const ymax = Math.ceil(Math.max(...idx(81, i => mar(70 + i))) / 10000) * 10000 + 2000;
+  el.innerHTML = `<label class="ctl"><span>Precio de venta: S/ <span id="sv" class="num"></span></span><input id="sl" type="range" min="70" max="150" step="1" value="${P.actual}"></label><div id="out" style="margin-top:12px"></div>`;
+  const up = () => {
+    const p = +$("#sl", el).value; $("#sv", el).textContent = p; const d = mar(p) / mar(P.actual) - 1, fuera = p < 80 || p > 140;
+    $("#out", el).innerHTML = `<div class="grid3" style="margin-bottom:12px">${tile("Unidades por mes", fmt(dem(p)), "demanda estimada")}${tile("Margen total por mes", "S/ " + fmt(mar(p)), "", 1)}${tile("Frente al precio actual (S/ " + P.actual + ")", (d >= 0 ? "+" : "") + fmt(d * 100, 1) + " %", "")}</div>
+      ${lineChart({ aria: "Margen total según el precio", h: 270, xmin: 70, xmax: 150, ymin: 0, ymax: ymax, xt: [70, 80, 90, 100, 110, 120, 130, 140, 150], yt: idx(5, i => ymax / 4 * i).map(v => Math.round(v / 1000) * 1000), xf: v => "S/ " + v, yf: v => fmt(v / 1000) + " mil", xl: "Precio de venta",
+        shades: [{ x0: 70, x1: 80, color: "var(--warn)", label: "Sin probar" }, { x0: 140, x1: 150, color: "var(--warn)", label: "Sin probar" }],
+        series: [{ pts: idx(81, i => [70 + i, mar(70 + i)]), color: "var(--accent)", width: 3 }],
+        vlines: [{ x: P.actual, color: "var(--muted)", dash: "3 3", label: "Actual", dy: 40, right: false }, { x: P.p_opt, color: "var(--good)", dash: "3 3", label: "Sugerido S/ " + fmt(P.p_opt), dy: 40 }], dots: [{ x: p, y: mar(p), color: "var(--ink)" }] })}
+      ${fuera ? '<div class="note" style="margin-top:8px">Fuera del rango en que se probaron precios (S/ 80 a 140): la estimación ya no es confiable.</div>' : ""}
+      <p class="small muted" style="margin-top:8px">Elasticidad estimada ${fmt(P.e_est, 2)}: si el precio sube 1 %, las unidades caen alrededor de ${fmt(P.e_est, 1)} %. El precio sugerido es el de mayor margen total, no el de mayor venta.</p>`;
+  };
+  $("#sl", el).addEventListener("input", up); up();
+}
+function demoForecast() {
+  const F = NB.forecast, el = $("#demo"), on = { p1: true, p2: true, p3: true };
+  const NAMES = { p1: ["Mismo mes del año pasado", "var(--c3)"], p2: ["Promedio móvil de 3 meses", "var(--c2)"], p3: ["Modelo con calendario y promociones", "var(--accent)"] };
+  const mx = Math.ceil(Math.max(...F.ventas) / 200) * 200, mn = Math.floor(Math.min(...F.ventas) / 200) * 200;
+  const draw = () => {
+    const ser = [{ pts: F.ventas.map((v, i) => [i, v]), color: "var(--ink)", width: 2, dash: "" }];
+    Object.keys(NAMES).forEach((k, j) => { if (on[k]) ser.push({ pts: F[k].map((v, i) => [24 + i, v]), color: NAMES[k][1], width: 3 }); });
+    const promo = idx(12, i => ((+F.meses[24 + i].slice(5)) % 12 || 12)).map((m, i) => [3, 6, 9, 11].includes(m) ? 24 + i : null).filter(x => x !== null);
+    el.innerHTML = `<div class="seg tog" role="group" aria-label="Métodos">${Object.keys(NAMES).map((k, j) => `<button data-k="${k}" aria-pressed="${on[k]}"><span class="dot" style="background:${NAMES[k][1]}"></span>${NAMES[k][0]}</button>`).join("")}</div>
+      <div style="margin-top:12px">${lineChart({ aria: "Ventas reales y pronóstico de 12 meses", h: 290, xmin: 0, xmax: 35, ymin: mn, ymax: mx, xt: [0, 6, 12, 18, 24, 30, 35], yt: idx(5, i => mn + (mx - mn) / 4 * i).map(Math.round), xf: v => mesLab(F.meses[v]), yf: v => fmt(v), yl: "Ventas (unidades)", shades: [{ x0: 24, x1: 35, color: "var(--accent)", op: .07, label: "Meses de prueba (no vistos)" }], series: ser,
+        dots: promo.map(x => ({ x, y: F.ventas[x], color: "var(--warn)" })) })}</div>
+      ${legend([["Ventas reales", "var(--ink)"], ["Mes de campaña", "var(--warn)"]])}
+      <div class="grid3" style="margin-top:10px">${Object.keys(NAMES).map((k, j) => tile(NAMES[k][0], fmt(F.mape[j], 1) + " %", "error medio (MAPE)", k === "p3")).join("")}</div>
+      <p class="small muted" style="margin-top:8px">Repetir el año pasado o promediar el pasado reciente falla en los meses de campaña (puntos naranjas). El modelo que conoce el calendario los anticipa.</p>`;
+    $$("[data-k]", el).forEach(b => b.addEventListener("click", () => { on[b.dataset.k] = !on[b.dataset.k]; draw(); }));
+  };
+  draw();
+}
+
+/* =====================================================
+   PESTAÑA 3 · Casos reales (diapositivas 13 y 14 y siguientes)
+   ===================================================== */
+function build3() {
+  const root = $("#tab-casos");
+  root.innerHTML = `
+  <span class="eyebrow">Diapositivas 13 a 15 y caso de la dinámica · Saberes e Innovación</span>
+  <h2 class="sec">Casos reales: qué se hizo y cómo se valora en gestión</h2>
+  <p class="lead">Cada caso se lee con la plantilla de seis pasos. Primero, qué hizo la empresa en cada paso y dónde se complicó; después, cómo se valora con criterios de gestión y no solo con la precisión del modelo.</p>
+  <div class="steps" style="margin-bottom:16px">${PASOS.map((p, i) => `<div class="step"><span class="n">${i + 1}</span><b>${p}</b><small>${PASO_Q[i]}</small></div>`).join("")}</div>
+  <div class="pick c3" id="cs">${Object.entries(CASOS).map(([k, c]) => `<button class="pk" data-k="${k}" aria-pressed="${k === state.caso}"><span class="n">${c.anio} · ${c.rubro}</span><b>${c.corto}</b><small>${c.nombre}</small></button>`).join("")}</div>
+  <div id="csPanel" style="margin-top:16px"></div>`;
+  $("#cs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; state.caso = b.dataset.k; renderCaso(); });
+  renderCaso();
+}
+function renderCaso() {
+  $$("#cs .pk").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === state.caso));
+  const c = CASOS[state.caso];
+  $("#csPanel").innerHTML = `<div class="card pad" style="margin-bottom:16px"><h3 class="sec">${c.nombre}</h3><p style="margin-top:4px;max-width:90ch">${c.resumen}</p></div>
+  <div class="grid2">
+    <div class="stack">
+      <div class="card pad"><div class="eyebrow">Línea de tiempo</div><div style="margin-top:8px">${c.tiempo.map(t => `<div class="statusrow" style="grid-template-columns:100px 1fr"><b class="mono small">${t[0]}</b><span>${t[1]}</span></div>`).join("")}</div></div>
+      <div class="card pad"><div class="eyebrow">Qué se hizo, paso a paso</div><div style="margin-top:6px">${c.pasos.map((p, i) => `<div class="statusrow"><h4>${i + 1}. ${PASOS[i]}<small>${PASO_Q[i]}</small></h4><span>${p[1]}</span><span class="chip ${ESTADO[p[0]][1]}">${ESTADO[p[0]][0]}</span></div>`).join("")}</div>
+        <p class="small muted" style="margin-top:8px"><b>Lectura técnica:</b> ${c.tecnico}</p></div>
+    </div>
+    <div class="stack">
+      <div class="card pad"><div class="eyebrow">Cómo se valora en gestión</div><dl class="qa" style="margin:0">${c.gestion.map(g => `<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join("")}</dl></div>
+      <div class="card pad" id="widget"></div>
+    </div>
+  </div>
+  <p class="foot">Fuentes: ${c.fuente} La clasificación por pasos es una lectura para discusión en clase, no un hallazgo de las empresas.</p>`;
+  ({ netflix: wNetflix, zillow: wZillow, mindjet: wMindjet })[state.caso]();
+}
+function wNetflix() {
+  const el = $("#widget"); let etapa = 0;
+  const filas = [["Calificaciones de usuarios", [100, 5000], v => fmt(v) + " millones", "log"], ["Algoritmos", [107, 2], v => fmt(v), "lin"]];
+  const draw = () => {
+    el.innerHTML = `<div class="eyebrow">Del concurso a producción</div>
+      <div class="seg" role="group" aria-label="Etapa" style="margin:8px 0 12px"><button data-e="0" aria-pressed="${etapa === 0}">Concurso (2009)</button><button data-e="1" aria-pressed="${etapa === 1}">Producción (2012)</button></div>
+      ${filas.map(f => { const v = f[1][etapa], mx = Math.max(...f[1]), w = f[3] === "log" ? Math.log10(v) / Math.log10(mx) * 100 : v / mx * 100; return `<div class="hbar" style="grid-template-columns:150px 1fr 110px"><span>${f[0]}</span><span class="t"><i style="width:${w}%"></i></span><span class="num">${f[2](v)}</span></div>`; }).join("")}
+      <div class="hbar" style="grid-template-columns:150px 1fr 110px"><span>Servicio</span><span class="muted">${etapa ? "Streaming" : "DVD por correo"}</span><span></span></div>
+      <p class="small muted" style="margin-top:8px">${etapa ? "En producción, la escala fue 50 veces mayor y el negocio ya era otro. Solo dos algoritmos del premio parcial llegaron, tras adaptarlos." : "En el concurso, la meta era una sola cifra de precisión, con 100 millones de calificaciones y 107 algoritmos combinados."} La barra de calificaciones usa escala logarítmica.</p>`;
+    $$("[data-e]", el).forEach(b => b.addEventListener("click", () => { etapa = +b.dataset.e; draw(); }));
+  };
+  draw();
+}
+function wZillow() {
+  const el = $("#widget");
+  el.innerHTML = `<div class="eyebrow">Cuánto pesa un error de pronóstico</div>
+    <p class="small muted" style="margin:4px 0 8px">Ejemplo numérico ilustrativo, no son cifras de Zillow. Se compra una vivienda por 100, se gasta 4 en renovarla y mantenerla, y se espera venderla por 110 si el mercado se mantiene (margen de 6).</p>
+    <label class="ctl"><span>Cambio del precio de mercado en 6 meses: <span id="sv" class="num"></span> %</span><input id="sl" type="range" min="-10" max="10" step="0.5" value="0"></label><div id="out" style="margin-top:12px"></div>`;
+  const up = () => {
+    const r = +$("#sl", el).value; $("#sv", el).textContent = (r > 0 ? "+" : "") + fmt(r, 1); const venta = 110 * (1 + r / 100), res = venta - 104, mil = res * 1000;
+    $("#out", el).innerHTML = `<div class="grid3">${tile("Precio de venta", fmt(venta, 1), "por cada 100 invertidos")}${tile("Resultado por vivienda", (res >= 0 ? "+" : "") + fmt(res, 1), res >= 0 ? "ganancia" : "pérdida", res >= 0)}${tile("Por cada 1.000 viviendas", (mil >= 0 ? "+" : "") + fmt(mil), "unidades de 100")}</div>
+      <div class="note" style="margin-top:10px;background:${res >= 0 ? "var(--good-soft)" : "var(--bad-soft)"};color:${res >= 0 ? "var(--good)" : "var(--bad)"}">${res >= 0 ? "El margen se mantiene mientras el mercado no caiga más de 5,5 %." : "Una caída de solo " + fmt(Math.abs(r), 1) + " % borra el margen de 6 y deja pérdida."}</div>`;
+  };
+  $("#sl", el).addEventListener("input", up); up();
+}
+function wMindjet() {
+  const el = $("#widget");
+  el.innerHTML = `<div class="eyebrow">Calculadora de valor del score</div>
+    <p class="small muted" style="margin:4px 0 10px">Las conversiones de 4 % y 12 % son del artículo. Los demás valores son supuestos ilustrativos que puedes cambiar.</p>
+    <div class="grid2" style="gap:10px"><label class="ctl">Leads que pasan a ventas por mes<input type="number" id="k-l" value="1000" min="0" step="100"></label>
+    <label class="ctl">Valor de cada venta (S/)<input type="number" id="k-v" value="2000" min="0" step="100"></label>
+    <label class="ctl">Costo mensual del score y su operación (S/)<input type="number" id="k-c" value="8000" min="0" step="500"></label>
+    <label class="ctl"><span>Parte de la mejora atribuible al score: <span id="sv" class="num"></span> %</span><input type="range" id="k-a" min="0" max="100" step="5" value="100"></label></div><div id="out" style="margin-top:12px"></div>`;
+  const up = () => {
+    const L = +$("#k-l", el).value || 0, V = +$("#k-v", el).value || 0, C = +$("#k-c", el).value || 0, a = +$("#k-a", el).value; $("#sv", el).textContent = a;
+    const antes = L * .04, despues = L * (.04 + .08 * a / 100), extra = despues - antes, neto = extra * V - C, be = V ? C / V : 0;
+    $("#out", el).innerHTML = `<div class="grid3">${tile("Ventas por mes", fmt(antes) + " → " + fmt(despues), "sin score → con score", 0, 1)}${tile("Valor neto por mes", "S/ " + fmt(neto), "ventas extra × valor − costo", neto > 0, 1)}${tile("Punto de equilibrio", fmt(be, 1) + " ventas", "extra al mes para cubrir el costo", 0, 1)}</div>
+      <p class="small muted" style="margin-top:8px">El artículo no separa el efecto del score del efecto de enviar el resto de los leads a campañas de nutrición. Baja el porcentaje atribuible para ver cuánto aguanta el caso de negocio.</p>`;
+  };
+  $$("input", el).forEach(i => i.addEventListener("input", up)); up();
+}
+
+/* =====================================================
+   PESTAÑA 4 · Dinámica 1: solución frente a 5 modelos
+   ===================================================== */
+const fp = v => v < 1 ? "<1" : fmt(v);
+function ruleTxt(c) {
+  const [f, op, th] = c, n = Math.floor(th);
+  if (f === "abrio_correo") return op === "<=" ? "no abrió el correo" : "abrió el correo";
+  if (f === "visitas_30d") return op === "<=" ? `${n} visitas o menos` : `más de ${n} visitas`;
+  if (f === "dias_ultimo_contacto") return op === "<=" ? `contacto hace ${n} días o menos` : `más de ${n} días sin contacto`;
+  if (f === "pidio_cotizacion") return op === "<=" ? "no pidió cotización" : "pidió cotización";
+  if (f === "cliente_recurrente") return op === "<=" ? "cliente nuevo" : "cliente recurrente";
+  if (f === "visitas_precios") return op === "<=" ? `vio precios ${n} veces o menos` : `vio precios más de ${n} veces`;
+  return f;
+}
+function top5(key) { return [...M.leads].sort((a, b) => b[key] - a[key]).slice(0, 5); }
+const MARGEN = 400, COSTO = 80;
+const BEST = MKEYS.slice().sort((a, b) => (M.modelos[b].auc - M.modelos[a].auc) || (M.modelos[b].lift25 - M.modelos[a].lift25))[0];
+const ST = { ok: ["Acierto", "good", "✔"], fa: ["Falsa alarma", "bad", "✖"], esc: ["Se escapó", "warn", "!"], tn: ["Correcto: no llamar", "", "·"] };
+function statusOf(l, k, thr) { const p = l[k] >= thr; return p ? (l.compro ? "ok" : "fa") : (l.compro ? "esc" : "tn"); }
+function stat(k, thr) {
+  const r = { tp: [], fp: [], fn: [] };
+  M.leads.forEach(l => { const st = statusOf(l, k, thr); if (st === "ok") r.tp.push(l.id); else if (st === "fa") r.fp.push(l.id); else if (st === "esc") r.fn.push(l.id); });
+  r.llam = r.tp.length + r.fp.length; r.neta = r.tp.length * MARGEN - r.llam * COSTO; return r;
+}
+const idsHtml = (a, cls) => a.length ? `<div class="ids">${a.map(id => `<span class="idc ${cls}">${id}</span>`).join("")}</div>` : '<span class="muted small">ninguno</span>';
+function build4() {
+  const root = $("#tab-dinamica"), R = M.resumen;
+  state.thr = 70;
+  root.innerHTML = `
+  <span class="eyebrow">Dinámica 1 · ¿A quién llamamos primero?</span>
+  <h2 class="sec">La solución real frente a lo que habrían respondido cinco modelos</h2>
+  <p class="lead">Son los mismos 20 leads de la dinámica, nuevos para los modelos: llegaron en la semana de Black Friday, después de que terminó el entrenamiento. En estos 20, 7 compraron (35 %), más que el promedio histórico. Cada modelo aprendió de ${fmt(R.n)} leads de 24 meses (${R.ini} a ${R.fin}). Elige un modelo, mueve el umbral y mira a quiénes acierta, a quiénes se le escapan y en cuáles se equivoca.</p>
+  <div class="mrow" id="mb" role="group" aria-label="Ordenar por"></div>
+  <div class="card pad" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:flex-end">
+    <label class="ctl" style="flex:1 1 320px"><span>Umbral: el modelo dice «compra» si su probabilidad es de al menos <b class="num" id="tv"></b> %</span><input type="range" id="thr" min="5" max="95" step="1" value="${state.thr}"></label>
+    <div class="row" style="gap:8px"><button class="btn ghost" id="b70" type="button">Seguro (70 %)</button><button class="btn ghost" id="be" type="button">Conviene llamar (20 %)</button></div></div>
+    <p class="small muted" style="margin-top:6px">El umbral es una sola regla: por encima, el modelo marca al lead como «compra probable»; por debajo, no. Con 70 % o más el modelo está seguro y casi no se equivoca al marcar, pero deja escapar compradores. Con 50 %, es una moneda al aire. Con 20 %, marca a casi todos los que tienen alguna opción: desde esa probabilidad una llamada se paga sola (S/ ${COSTO} de costo ÷ S/ ${MARGEN} de margen), aunque el modelo no «crea» que compran.</p></div>
+  <div class="dyn" style="margin-top:14px"><div class="stack"><div class="card pad"><div class="scroll"><table class="t" id="tb"></table></div>
+      <div class="legend" style="margin-top:8px"><span><b style="color:var(--good)">✔</b> Acierto: lo marcó y compró</span><span><b style="color:var(--bad)">✖</b> Falsa alarma: lo marcó y no compró</span><span><b style="color:var(--warn)">!</b> Se escapó: compró y no lo marcó</span><span><b>·</b> Correcto: no llamar</span></div></div>
+      <div class="card pad" id="thrBox"></div><div class="card pad" id="thrCmp"></div><div class="card pad" id="cmp"></div></div>
+    <aside class="card pad side" id="side" aria-live="polite"></aside></div>
+  <details class="card" style="margin-top:18px" open><summary>Con qué datos aprendieron los modelos</summary><div class="inner" id="train"></div></details>
+  <p class="foot">Los ${fmt(R.n)} leads de entrenamiento y los 20 leads de la dinámica son sintéticos (caso ficticio de Moda Andina); se generaron con picos y valles por temporada. Con solo 20 leads el resultado es una ilustración, no una prueba. En la práctica se valida con miles de casos de un periodo posterior: aquí, ${fmt(R.test_n)} leads de mayo a octubre de 2025.</p>`;
+  state.key = "logistica";
+  const sl = $("#thr"); sl.addEventListener("input", () => { state.thr = +sl.value; refreshThr(); });
+  $("#be").addEventListener("click", () => { state.thr = 20; sl.value = 20; refreshThr(); });
+  $("#b70").addEventListener("click", () => { state.thr = 70; sl.value = 70; refreshThr(); });
+  drawButtons(); refreshThr(); drawCmp(); drawSide(); drawTrain();
+}
+function refreshThr() { $("#tv").textContent = state.thr; drawButtons(); drawTable(); drawThrBox(); drawThrCmp(); drawSide(); }
+function drawButtons() {
+  const mb = $("#mb"), buyers = M.leads.filter(l => l.compro).length, thr = state.thr;
+  mb.innerHTML = `<button class="mbtn" data-k="compro" aria-pressed="${state.key === "compro"}"><b>Solución real</b><small>${buyers} de 20 compraron</small></button>` +
+    MKEYS.map(k => { const t = stat(k, thr); return `<button class="mbtn" data-k="${k}" aria-pressed="${state.key === k}"><b>${MODELOS[k].corto}${k === BEST ? " ★" : ""}</b><small>detecta ${t.tp.length} de ${buyers} · ${t.fp.length} falsas alarmas</small></button>`; }).join("");
+  mb.onclick = e => { const b = e.target.closest("button"); if (!b) return; chooseKey(b.dataset.k); };
+}
+function chooseKey(k) {
+  state.sortDir = state.key === k ? -state.sortDir : -1; state.key = k;
+  drawButtons(); drawTable(); drawThrBox(); drawSide();
+}
+function drawTable() {
+  const k = state.key, dir = state.sortDir, thr = state.thr, isM = k !== "compro";
+  const rows = [...M.leads].sort((a, b) => (dir * (a[k] - b[k])) || a.id.localeCompare(b.id));
+  const cut = isM && dir < 0 ? rows.findIndex(l => l[k] < thr) : -1;
+  const th = (key, label) => `<th class="${state.key === key ? "selcol" : ""}"><button class="btn ghost" style="padding:2px 6px;font-size:11.5px;border-radius:8px;white-space:nowrap" data-h="${key}">${label}${state.key === key ? (dir < 0 ? " ↓" : " ↑") : ""}</button></th>`;
+  $("#tb").innerHTML = `<thead><tr><th title="Resultado frente a la realidad con el umbral elegido">Estado</th><th>Lead</th><th>Canal</th><th>Visitas</th><th>Correo</th><th title="Veces que vio la página de precios">Precios</th><th>Cotiz.</th><th>Recur.</th><th>Monto (S/)</th><th>Días</th>${th("compro", "Compró")}${MKEYS.map(m => th(m, ({ logistica: "Logíst.", arbol: "Árbol", bosque: "Bosque", boosting: "Boosting", bayes: "N. Bayes" })[m])).join("")}</tr></thead><tbody>
+    ${rows.map((l, i) => { const st = isM ? statusOf(l, k, thr) : null; return `<tr class="clk ${state.lead === l.id ? "sel" : ""} ${i === cut ? "below" : ""}" data-id="${l.id}"><td>${st ? `<span class="chip ${ST[st][1]}" title="${ST[st][0]}" style="padding:0 7px">${ST[st][2]}</span>` : '<span class="muted">·</span>'}</td><td class="mono"><b>${l.id}</b></td><td>${l.canal}</td><td class="num">${l.visitas_30d}</td><td>${l.abrio_correo ? "Sí" : "No"}</td><td class="num">${l.visitas_precios}</td><td>${l.pidio_cotizacion ? "Sí" : "No"}</td><td>${l.cliente_recurrente ? "Sí" : "No"}</td><td class="num">${fmt(l.monto_estimado)}</td><td class="num">${l.dias_ultimo_contacto}</td>
+    <td class="${state.key === "compro" ? "selcol" : ""}">${l.compro ? '<span class="buyer">Sí</span>' : '<span class="nobuy">No</span>'}</td>
+    ${MKEYS.map(m => `<td class="${state.key === m ? "selcol" : ""}"><span class="cell-s"><i class="dot" style="background:${MCOL[m]};opacity:${.25 + l[m] / 133}"></i><span class="num" ${m === k && l[m] >= thr ? 'style="font-weight:700"' : ""}>${fp(l[m])} %</span></span></td>`).join("")}</tr>`; }).join("")}</tbody>`;
+  $$("[data-h]", $("#tb")).forEach(b => b.addEventListener("click", e => { e.stopPropagation(); chooseKey(b.dataset.h); }));
+  $$("tr.clk", $("#tb")).forEach(r => r.addEventListener("click", () => { state.lead = r.dataset.id; drawTable(); drawSide(); }));
+}
+function drawThrBox() {
+  const k = state.key, thr = state.thr, box = $("#thrBox"), total = M.leads.filter(l => l.compro).length;
+  if (k === "compro") { box.innerHTML = `<h3 class="sub">Con el umbral de ${thr} %</h3><p class="muted">Elige un modelo para ver a cuántos de los ${total} compradores detecta con este umbral y en cuáles se equivoca.</p>`; return; }
+  const t = stat(k, thr);
+  box.innerHTML = `<h3 class="sub">Con umbral de ${thr} %, ${MODELOS[k].nombre} ${k === BEST ? '<span class="chip acc">★ mejor en la prueba</span>' : ""}</h3>
+    <div class="grid4">${tile("Detecta", `${t.tp.length} de ${total}`, "compraron y los marcó", 1)}${tile("Se le escapan", t.fn.length, "compraron y no los marcó")}${tile("Falsas alarmas", t.fp.length, "los marcó y no compraron")}${tile("Ganancia neta", "S/ " + fmt(t.neta), `${t.llam} llamadas`, 0, 1)}</div>
+    <dl class="qa" style="margin-top:10px"><dt>De los ${total} que compraron, acertó</dt><dd>${idsHtml(t.tp, "y")}</dd><dt>De los ${total} que compraron, se le escaparon</dt><dd>${idsHtml(t.fn, "w")}</dd><dt>Decía que comprarían, pero no compraron</dt><dd>${idsHtml(t.fp, "n")}</dd></dl>
+    ${k === "bayes" ? '<p class="small muted" style="margin-top:8px">Naive Bayes da probabilidades extremas: casi todos están cerca de 0 o de 100, y por eso el umbral cambia poco a quién marca.</p>' : ""}`;
+}
+function drawThrCmp() {
+  const thr = state.thr, total = M.leads.filter(l => l.compro).length, ts = MKEYS.map(k => [k, stat(k, thr), confM(k, thr)]), mx = Math.max(...ts.map(x => x[1].neta));
+  $("#thrCmp").innerHTML = `<h3 class="sub">Los cinco modelos con el mismo umbral (${thr} %)</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Modelo</th><th colspan="5" style="text-align:center;border-bottom:1px solid var(--line)">En estos 20 leads</th><th colspan="3" style="text-align:center;border-bottom:1px solid var(--line)">En ${fmt(M.resumen.test_n)} leads de prueba</th></tr>
+    <tr><th></th><th>Detecta</th><th>Se escapan</th><th>Falsas alarmas</th><th>Llamadas</th><th>Ganancia neta</th><th>Exactitud</th><th>Precisión</th><th>Cobertura</th></tr></thead><tbody>
+    ${ts.map(([k, t, c]) => `<tr class="clk ${state.key === k ? "sel" : ""}" data-k="${k}"><td><span class="dot" style="background:${MCOL[k]}"></span> <b>${MODELOS[k].corto}</b>${k === BEST ? " ★" : ""}</td><td class="num">${t.tp.length} de ${total}</td><td class="num">${t.fn.length}</td><td class="num">${t.fp.length}</td><td class="num">${t.llam}</td><td class="num"><b>S/ ${fmt(t.neta)}</b> ${t.neta === mx ? '<span class="chip good">mayor</span>' : ""}</td><td class="num">${fmt(c.acc * 100)} %</td><td class="num">${fmt(c.prec * 100)} %</td><td class="num">${fmt(c.rec * 100)} %</td></tr>`).join("")}</tbody></table></div>
+    <p class="small muted" style="margin-top:8px"><b>Exactitud:</b> de todos los leads, cuántos clasifica bien (sin modelo, decir «nadie compra» ya acierta ${fmt((1 - M.resumen.test_tasa / 100) * 100)} %). <b>Precisión:</b> de los que marca como compra, cuántos compran. <b>Cobertura:</b> de los que compran, cuántos marca. Al subir el umbral sube la precisión y baja la cobertura, y al bajarlo ocurre lo contrario: cuántas llamadas inútiles aceptamos para no perder ventas es la decisión de negocio. ★ = mejor ordenando leads en la prueba (mayor AUC). Las cifras de los 20 leads son una ilustración; las de prueba son las que se usan para decidir.</p>`;
+  $$("tr.clk", $("#thrCmp")).forEach(r => r.addEventListener("click", () => chooseKey(r.dataset.k)));
+}
+function drawCmp() {
+  const real = M.leads.filter(l => l.compro).map(l => l.id);
+  $("#cmp").innerHTML = `<h3 class="sub">Si solo puedo llamar a 5: los 5 primeros de cada modelo</h3>
+    <div class="scroll"><table class="t"><thead><tr><th>Quién</th><th>Sus 5 primeros</th><th>Compraron</th><th>AUC (prueba)</th></tr></thead><tbody>
+    <tr><td><b>Solución real</b></td><td>${idsHtml(real, "y")}</td><td class="num">${real.length} de 20</td><td class="muted">—</td></tr>
+    ${MKEYS.map(k => { const t = top5(k); return `<tr><td><span class="dot" style="background:${MCOL[k]}"></span> ${MODELOS[k].corto}</td><td><div class="ids">${t.map(l => `<span class="idc ${l.compro ? "y" : "n"}">${l.id}</span>`).join("")}</div></td><td class="num">${t.filter(l => l.compro).length} de 5</td><td class="num">${fmt(M.modelos[k].auc, 3)}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="small muted" style="margin-top:8px">Verde: compró. Rojo: no compró. Llamando a 5 leads al azar se esperaría captar 1,75 compras; cualquiera de los modelos capta 5, porque los compradores de este ejemplo muestran señales claras.</p>`;
+}
+function confM(k, thr) { const [tp, fp, fn, tn] = M.conf[k][String(thr)], n = tp + fp + fn + tn; return { tp, fp, fn, tn, acc: (tp + tn) / n, prec: tp + fp ? tp / (tp + fp) : 0, rec: tp / (tp + fn) }; }
+function drawSide() {
+  const k = state.key, side = $("#side"), l = state.lead && M.leads.find(x => x.id === state.lead);
+  let html;
+  if (k === "compro") {
+    html = `<span class="eyebrow">Solución real</span><h3 class="sec" style="margin:2px 0 8px">Lo que ocurrió a los 30 días</h3>
+      <p>Compraron 7 de los 20 leads (35 %). Es el resultado que ningún modelo conoce al momento de puntuar: ellos solo ven las ocho señales y el mes.</p>
+      <dl class="qa"><dt>Cómo leerlo</dt><dd>Un modelo es bueno si coloca en los primeros lugares a quienes después compraron. Si el ejecutivo solo puede llamar a 5, lo máximo posible sería 5 de 5.</dd>
+      <dt>Lo que se aprende aquí</dt><dd>L06 y L17 navegaron mucho y abrieron el correo, pero no pidieron cotización y no compraron. L20 casi no navegó y compró porque ya era cliente: ningún modelo lo ve venir. Ningún modelo acierta todo, y por eso se valida con miles de casos y no con 20.</dd>
+      <dt>Una advertencia</dt><dd>Con 20 casos, una compra más o menos cambia el resultado. La conclusión no se saca de esta lista sino de los ${fmt(M.resumen.test_n)} leads de prueba.</dd></dl>`;
+  } else {
+    const m = MODELOS[k], r = M.modelos[k], cf = confM(k, state.thr), tot = Object.values(r.imp).reduce((a, b) => a + b, 0) || 1;
+    const imps = Object.entries(r.imp).sort((a, b) => b[1] - a[1]);
+    html = `<span class="eyebrow" style="color:${MCOL[k]}">Modelo ${MKEYS.indexOf(k) + 1} de 5</span><h3 class="sec" style="margin:2px 0 6px">${m.nombre}</h3><p><b>${m.frase}</b></p>
+      <dl class="qa"><dt>Cómo llega al puntaje</dt><dd>${m.como}</dd><dt>Dónde se usa</dt><dd>${m.uso}</dd><dt>Por qué es bueno en estos casos</dt><dd>${m.bueno}</dd><dt>Su límite</dt><dd>${m.limite}</dd></dl>
+      <h4 class="small" style="margin:14px 0 6px">Cómo le fue con ${fmt(M.resumen.test_n)} leads de mayo a octubre de 2025 que no vio (umbral ${state.thr} %)</h4>
+      <div class="grid2" style="gap:8px">${tile("Exactitud", fmt(cf.acc * 100) + " %", "de cada 100 leads, aciertos. Decir «nadie compra» acierta " + fmt((1 - M.resumen.test_tasa / 100) * 100) + " %")}${tile("Precisión", fmt(cf.prec * 100) + " %", "de los que marca, compran")}${tile("Cobertura", fmt(cf.rec * 100) + " %", "de los que compran, los marca")}${tile("AUC", fmt(r.auc, 3), "0,5 azar; 1 perfecto. Mide el orden, no un corte")}</div>
+      <h4 class="small" style="margin:14px 0 6px">Qué señales pesan más</h4>${imps.map(([n, v]) => `<div class="imp"><span>${VARNAMES[n]}</span><span class="t"><i style="width:${v / imps[0][1] * 100}%;background:${MCOL[k]}"></i></span><span class="num">${fmt(v / tot * 100)} %</span></div>`).join("")}
+      <p class="small muted" style="margin-top:4px">Cuánto empeora el modelo si se desordena cada dato.</p>
+      ${k === "arbol" ? `<h4 class="small" style="margin:14px 0 6px">Las 8 reglas del árbol</h4>${[...M.arbol].sort((a, b) => b.prob - a.prob).map(r => `<div class="small" style="margin:5px 0"><b class="num">${fmt(r.prob, 1)} %</b> compran · ${r.cond.map(ruleTxt).join(", ")} <span class="muted">(${fmt(r.n)} leads)</span></div>`).join("")}` : ""}`;
+  }
+  if (l) {
+    const mot = ["mas", "menos"].map(t => l.motivos[t].map(g => `<span class="chip ${t === "mas" ? "good" : "bad"}">${t === "mas" ? "+" : "−"} ${MOTIVOS[t][g](l)}</span>`).join(" ")).join(" ");
+    html += `<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><h4 class="small"><span class="mono">${l.id}</span> · ${l.canal} · ${l.visitas_30d} visitas · correo ${l.abrio_correo ? "abierto" : "sin abrir"} · ${fmt(l.monto_estimado)} S/ · ${l.dias_ultimo_contacto} días</h4>
+      <div class="ids" style="margin:6px 0">${MKEYS.map(m => `<span class="idc" style="border-left:4px solid ${MCOL[m]}">${MODELOS[m].corto} ${fp(l[m])} %</span>`).join("")}</div>
+      <p class="small">${l.compro ? '<span class="buyer">Compró.</span>' : '<span class="nobuy">No compró.</span>'} Motivos de la regresión logística: ${mot || '<span class="muted">sin señales fuertes</span>'}</p>`;
+  } else html += `<p class="small muted" style="margin-top:14px">Toca una fila para ver el detalle del lead y los motivos de su puntaje.</p>`;
+  side.innerHTML = html;
+}
+function drawTrain() {
+  const R = M.resumen, ms = M.mensual, n = ms.length, w = 760, h = 300, m = { l: 48, r: 48, t: 26, b: 46 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
+  const mxL = 700, bw = iw / n, Y1 = v => m.t + ih - v / mxL * ih, Y2 = v => m.t + ih - v / 32 * ih;
+  const ev = { 1: ["Navidad", 0], 6: ["Madre", 0], 8: ["F. Patrias", 0], 12: ["Black Friday", -16], 13: ["Navidad", 0], 15: ["Verano", 26], 18: ["Madre", 0], 20: ["F. Patrias", 0] };
+  let s = `<svg class="ch" viewBox="0 0 ${w} ${h}" role="img" aria-label="Leads por mes y tasa de conversión, 24 meses">`;
+  [0, 200, 400, 600].forEach(v => s += `<line class="grid" x1="${m.l}" x2="${w - m.r}" y1="${Y1(v)}" y2="${Y1(v)}"/><text x="${m.l - 6}" y="${Y1(v) + 4}" text-anchor="end">${v}</text>`);
+  [0, 10, 20, 30].forEach(v => s += `<text x="${w - m.r + 6}" y="${Y2(v) + 4}">${v} %</text>`);
+  ms.forEach((r, i) => { s += `<rect x="${m.l + i * bw + 3}" y="${Y1(r.leads)}" width="${bw - 6}" height="${m.t + ih - Y1(r.leads)}" rx="2" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"/>`; if (i % 2 === 0 || n < 14) s += `<text x="${m.l + i * bw + bw / 2}" y="${h - m.b + 15}" text-anchor="middle">${mesLab(r.m)}</text>`; });
+  s += `<path d="${ms.map((r, i) => (i ? "L" : "M") + (m.l + i * bw + bw / 2) + " " + Y2(r.conv)).join("")}" fill="none" stroke="var(--c3)" stroke-width="3" stroke-linejoin="round"/>`;
+  ms.forEach((r, i) => s += `<circle cx="${m.l + i * bw + bw / 2}" cy="${Y2(r.conv)}" r="3.2" fill="var(--c3)"/>`);
+  Object.entries(ev).forEach(([i, [t, off]]) => { const r = ms[i]; s += `<text class="lab" x="${m.l + i * bw + bw / 2}" y="${off > 0 ? Math.max(Y1(r.leads), Y2(r.conv)) + off : Math.min(Y1(r.leads), Y2(r.conv)) - 9 + off}" text-anchor="middle" style="font-size:10.5px">${t}</text>`; });
+  s += `<text transform="translate(13 ${m.t + ih / 2}) rotate(-90)" text-anchor="middle">Leads por mes</text></svg>`;
+  const minC = ms.reduce((a, b) => b.conv < a.conv ? b : a), maxC = ms.reduce((a, b) => b.conv > a.conv ? b : a), minL = ms.reduce((a, b) => b.leads < a.leads ? b : a), maxL = ms.reduce((a, b) => b.leads > a.leads ? b : a);
+  $("#train").innerHTML = `<div class="grid4" style="margin-bottom:12px">${tile("Leads", fmt(R.n), R.ini + " a " + R.fin)}${tile("Conversión global", fmt(R.conv, 1) + " %", "compraron a los 30 días")}${tile("Mes con más leads", fmt(maxL.leads), mesLab(maxL.m))}${tile("Mes con menos leads", fmt(minL.leads), mesLab(minL.m))}</div>${s}
+    ${legend([["Leads por mes", "var(--accent)"], ["Conversión (eje derecho)", "var(--c3)"]])}
+    <p class="small" style="margin-top:8px">La conversión sube en las campañas (hasta ${fmt(maxC.conv, 1)} % en ${mesLab(maxC.m)}) y baja en el verano (${fmt(minC.conv, 1)} % en ${mesLab(minC.m)}). Los modelos reciben el mes como una señal más, así que aprenden que un mismo comportamiento vale distinto en diciembre y en febrero. Para probarlos se apartaron los últimos 6 meses: se entrenó con ${fmt(R.train_n)} leads y se evaluó con ${fmt(R.test_n)}; después se reentrenó con los ${fmt(R.n)}.</p>`;
+}
+
+/* ---------- inicio ---------- */
+show(location.hash.slice(1) || "analitica");
+
+</script></body></html>

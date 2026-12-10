@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sesión 4 · Del caso al agente</title>
+<style>
+:root{
+  --bg:#f3f6fc; --surface:#ffffff; --surface2:#eef2fb; --ink:#0c1a3d; --muted:#56637f; --line:#d8dff0;
+  --accent:#1e4fda; --accent-ink:#ffffff; --accent-soft:#e4ecff; --navy:#051e7b;
+  --good:#1b7f4b; --good-soft:#e1f4e9; --warn:#b85309; --warn-soft:#fdeedc; --bad:#b9252c; --bad-soft:#fde6e7;
+  --shadow:0 1px 2px rgba(12,26,61,.06),0 6px 20px rgba(12,26,61,.06);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0a1127; --surface:#111a35; --surface2:#16224a; --ink:#e8edfb; --muted:#9eabc9; --line:#26325f;
+  --accent:#7396ff; --accent-ink:#0a1127; --accent-soft:#1a2b66; --navy:#0d1a4d;
+  --good:#52c98a; --good-soft:#12301f; --warn:#f0a24a; --warn-soft:#3a2711; --bad:#ff7b82; --bad-soft:#3b171a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35); color-scheme:dark}}
+*{box-sizing:border-box} html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;line-height:1.2;text-wrap:balance} p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{background:var(--navy);color:#fff;padding:22px 0 0}
+header.top .wrap{display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.brand h1{font-size:24px}.brand span{opacity:.8;font-size:14px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{background:transparent;border:0;color:#cfd9ff;padding:11px 16px;border-radius:10px 10px 0 0;white-space:nowrap;font-weight:600;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+nav.tabs button small{font-weight:500;opacity:.75;font-size:11.5px}
+nav.tabs button[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+nav.tabs button:not([aria-selected="true"]):hover{background:rgba(255,255,255,.12);color:#fff}
+main{padding:26px 0 48px}
+section.tab{display:none} section.tab.on{display:block}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h2.sec{font-size:24px;margin:4px 0 6px}
+.lead{color:var(--muted);max-width:80ch;margin:6px 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.pad{padding:18px 20px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:900px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.muted{color:var(--muted)} .small{font-size:13px}
+h3.sub{font-size:16px;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:9px 16px;font-weight:700}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.07)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-weight:600;font-size:13.5px}
+.seg button:hover{border-color:var(--accent)}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--surface2);border:1px solid var(--line)}
+.chip.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.chip.acc{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;color:var(--muted);font-size:12.5px;font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tr:last-child td{border-bottom:0}
+.parts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:900px){.parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.part{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.part .n{font:700 12px var(--mono);color:var(--accent)} .part b{font-size:15px} .part small{color:var(--muted);font-size:12.5px}
+.part[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.detail{margin-top:12px;border-left:4px solid var(--accent);background:var(--surface);border-radius:0 12px 12px 0;padding:14px 18px;border:1px solid var(--line);border-left-width:4px;border-left-color:var(--accent)}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+@media (max-width:760px){.q{grid-template-columns:minmax(0,1fr)}}
+.ans{font-size:13.5px;grid-column:1/-1;padding:8px 12px;border-radius:10px;background:var(--surface2)}
+.ans.ok{background:var(--good-soft);color:var(--good)} .ans.no{background:var(--warn-soft);color:var(--warn)}
+.case h3{font-size:18px;margin:2px 0 6px}
+.fac{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 12px;align-items:center;margin:8px 0}
+@media (max-width:600px){.fac{grid-template-columns:minmax(0,1fr)}}
+.key{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--surface2);font-size:14px}
+.key dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:8px 0 0} .key dt{font-weight:700} .key dd{margin:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;margin-bottom:12px}
+label.f span{font-weight:500;color:var(--muted);font-size:12.5px}
+input[type=text],input[type=number],textarea,select{font:inherit;font-size:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:74px;resize:vertical}
+.crit{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(5,minmax(70px,.6fr)) 70px;gap:6px;align-items:center;font-size:13px}
+.crit .h{font-weight:700;color:var(--muted);font-size:12px}
+@media (max-width:900px){.crit{grid-template-columns:minmax(0,1fr)} .crit .h{display:none}}
+.crit select{padding:5px 6px}
+.score{font-weight:800;font-size:18px;text-align:center}
+.best{outline:2px solid var(--good);border-radius:8px}
+pre.md{white-space:pre-wrap;font:13px/1.5 var(--mono);background:var(--surface2);padding:14px 16px;border-radius:12px;max-height:520px;overflow:auto;margin:0}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.steps button{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600}
+.steps button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tile{background:var(--surface2);border-radius:12px;padding:12px 14px}
+.tile small{display:block;color:var(--muted);font-size:12.5px} .tile b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.tile.hl{background:var(--accent-soft)} .tile.hl b{color:var(--accent)}
+.bar{display:grid;grid-template-columns:minmax(140px,220px) 1fr 44px;gap:10px;align-items:center;font-size:13.5px;margin:6px 0}
+.bar .t{height:14px;background:var(--surface2);border-radius:7px;overflow:hidden} .bar .t i{display:block;height:100%;background:var(--accent);border-radius:7px}
+.stack3{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface2)}
+.stack3 i{display:block;height:100%}
+.msg{padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13.5px}
+.msg.ok{background:var(--good-soft);color:var(--good)}
+.chk{display:flex;flex-wrap:wrap;gap:8px}
+.chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13.5px;background:var(--surface);cursor:pointer}
+.chk input{accent-color:var(--accent)}
+ul.pb{margin:6px 0 0;padding-left:20px} ul.pb li{margin:6px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="top"><div class="wrap"><div class="brand"><h1>Laboratorio de IA predictiva</h1><span>Sesión 4 · Del caso al agente · casos ficticios y públicos</span></div>
+<nav class="tabs" role="tablist">
+<button role="tab" data-k="inicio" onclick="location.hash='inicio'">Inicio<small>Cómo se trabaja</small></button>
+<button role="tab" data-k="anatomia" onclick="location.hash='anatomia'">1 · Del caso al agente<small>Anatomía en 5 partes</small></button>
+<button role="tab" data-k="autopsia" onclick="location.hash='autopsia'">2 · Autopsia exprés<small>Escaló o no escaló</small></button>
+<button role="tab" data-k="taller" onclick="location.hash='taller'">3 · Taller<small>Construye tu agente</small></button>
+<button role="tab" data-k="prueba" onclick="location.hash='prueba'">4 · Prueba cruzada<small>Intenta romperlo</small></button>
+<button role="tab" data-k="grupo" onclick="location.hash='grupo'">Grupo y playbook<small>Lo que aprendió el aula</small></button>
+</nav></div></header>
+<main><div class="wrap">
+<section class="tab" id="tab-inicio"></section><section class="tab" id="tab-anatomia"></section><section class="tab" id="tab-autopsia"></section>
+<section class="tab" id="tab-taller"></section><section class="tab" id="tab-prueba"></section><section class="tab" id="tab-grupo"></section>
+</div></main>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cut = (s, n) => String(s || "").trim().slice(0, n);
+const store = { get(k, d) { try { const v = localStorage.getItem("lab4-" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem("lab4-" + k, JSON.stringify(v)); } catch (e) { } } };
+
+/* ====================== DATOS ====================== */
+const PARTES = [
+  { k: "problema", t: "Problema", s: "Qué se repite y para quién", ej: "Cada lunes, la jefa comercial de una cadena ficticia revisa a mano el reporte de 12 tiendas para detectar caídas. Le toma unas 2 horas y a veces se le pasa una tienda." },
+  { k: "entradas", t: "Entradas", s: "Qué recibe y en qué formato", ej: "El archivo CSV del reporte semanal con tienda, ventas de la semana, meta y ventas de la semana anterior." },
+  { k: "pasos", t: "Pasos", s: "Qué hace, en orden", ej: "1. Revisar que estén todas las columnas y que no haya vacíos.\n2. Calcular la variación contra la meta y contra la semana anterior.\n3. Marcar las tiendas que caen más de 10 %.\n4. Proponer tres preguntas para el gerente de cada tienda marcada." },
+  { k: "salida", t: "Salida", s: "Qué entrega y cómo se ve", ej: "Una tabla de alertas (tienda, variación, motivo probable) y un resumen de cinco líneas para el comité del lunes." },
+  { k: "limites", t: "Límites", s: "Qué no hace nunca", ej: "No inventa cifras: si falta un dato escribe «no disponible». Si faltan columnas, pide el archivo correcto. No envía correos ni toma decisiones sobre personas." }
+];
+const QUIZ = [
+  { p: "Resumir cada lunes los reclamos de la semana agrupados por tema.", r: "agente", x: "Es repetitivo, la regla es clara y el insumo es texto. Un agente lo hace bien con revisión rápida." },
+  { p: "Estimar qué clientes no renovarán su plan el próximo mes.", r: "modelo", x: "Requiere aprender de la historia con datos etiquetados. Un agente puede presentar el resultado, pero la predicción la hace un modelo entrenado y validado." },
+  { p: "Decidir a qué trabajador se despide en un recorte.", r: "ninguno", x: "Es una decisión de alto impacto sobre personas. Se puede apoyar con información, pero la decide una persona con criterios explícitos." },
+  { p: "Revisar que el reporte mensual tenga datos completos antes de enviarlo.", r: "agente", x: "Es una lista de chequeo con reglas claras: un buen primer agente." },
+  { p: "Pronosticar las llamadas diarias del contact center para armar turnos.", r: "modelo", x: "Es un pronóstico con estacionalidad: lo vimos en la sesión 3 con modelos de series de tiempo." },
+  { p: "Aprobar créditos sin que ninguna persona revise los casos dudosos.", r: "ninguno", x: "Un modelo de riesgo puede ordenar las solicitudes, pero sin revisión humana de los casos dudosos el riesgo es alto, como vimos en la sesión 2." }
+];
+const QOPT = [["agente", "Agente"], ["modelo", "Modelo predictivo"], ["ninguno", "Ninguno sin una persona que decida"]];
+const FACT = [["datos", "Datos"], ["sponsor", "Sponsor"], ["cultura", "Cultura"], ["gobernanza", "Gobernanza"]];
+const FOPT = [["f", "A favor"], ["c", "En contra"], ["n", "No se sabe"]];
+const CASOS = [
+  { k: "orion", nom: "UPS · ORION", sub: "Optimización de rutas de reparto (Estados Unidos)",
+    txt: "La empresa de paquetería desarrolló durante una década un sistema que propone a cada conductor el orden de sus entregas del día. Se desplegó de forma gradual en decenas de miles de rutas, con datos de telemetría de los vehículos y mapas detallados. Al inicio, muchos conductores desconfiaban de rutas que contradecían su experiencia.",
+    res: "si", lectura: "Escaló. La empresa reportó ahorros del orden de 100 millones de millas recorridas al año.",
+    key: { datos: ["f", "Años de telemetría y mapas propios, con calidad controlada."], sponsor: ["f", "Respaldo sostenido de la dirección durante más de una década."], cultura: ["f", "La desconfianza inicial se trabajó con capacitación y margen para el criterio del conductor."], gobernanza: ["f", "Despliegue gradual y medición constante de millas y tiempos."] } },
+  { k: "zillow", nom: "Zillow · Offers", sub: "Compra de viviendas con precios estimados por algoritmo",
+    txt: "El portal inmobiliario usó sus modelos de valoración para comprar casas, remodelarlas y revenderlas. En 2021 aceleró las compras para ganar volumen, justo cuando el mercado cambió de ritmo. Los precios estimados quedaron por encima de lo que luego se pudo vender.",
+    res: "no", lectura: "No escaló. En noviembre de 2021 cerró la unidad, con más de US$ 500 millones en rebajas de inventario y un recorte de cerca de un cuarto del personal.",
+    key: { datos: ["c", "La historia no anticipaba la volatilidad de 2021 y el error del precio estimado creció."], sponsor: ["f", "Hubo una apuesta fuerte de la dirección, pero orientada a crecer en volumen."], cultura: ["c", "La presión por volumen pesó más que las señales de error."], gobernanza: ["c", "Faltaron límites de riesgo que frenaran las compras cuando el error subió."] } }
+];
+const CRIT = [["frecuente", "Frecuente"], ["regla", "Regla clara"], ["datos", "Datos disponibles"], ["riesgo", "Riesgo bajo"], ["dueno", "Tiene dueño"]];
+const FALLOS = [
+  ["invento", "Inventó datos o cifras", "Indica en las instrucciones: «Si un dato no está en la entrada, escribe ‘no disponible’; nunca estimes cifras»."],
+  ["limite", "Ignoró un límite", "Pon los límites al inicio de las instrucciones y repítelos junto al formato de salida."],
+  ["nopidio", "No pidió información que faltaba", "Agrega como primer paso: revisar las entradas y preguntar antes de seguir si falta algo."],
+  ["formato", "Entregó otro formato", "Da una plantilla exacta de salida con un ejemplo completo."],
+  ["sensible", "Pidió o mostró datos sensibles", "Prohíbe datos personales y prueba solo con datos ficticios o anonimizados."],
+  ["ambiguo", "Respondió algo ambiguo o genérico", "Define criterios concretos (umbrales, categorías) para que la respuesta no dependa de interpretación."],
+  ["ok", "Respondió bien", "Guarda el caso difícil como prueba fija para cada cambio futuro."]
+];
+
+/* ====================== ESTADO ====================== */
+const S = {
+  ronda: 1, parte: "problema", quiz: store.get("quiz", {}), aut: store.get("aut", {}), autRev: false,
+  cand: store.get("cand", [{ n: "", v: {} }, { n: "", v: {} }, { n: "", v: {} }]),
+  ficha: store.get("ficha", {}), paso: "elegir", mine: { aut: null, fallos: [] }, votes: [], dbOK: false, uid: null, timer: null
+};
+
+/* ====================== VOTOS (Netlify Functions) ====================== */
+const SALA = ((new URLSearchParams(location.search).get("sala") || "general").replace(/[^a-z0-9_-]/gi, "").slice(0, 40)) || "general";
+const API = "/.netlify/functions/votos", PAG = "s4";
+const col = () => PAG + "-votos" + S.ronda;
+async function initDB() {
+  try { const r = await fetch(API + "?ping=1", { cache: "no-store" }); S.dbOK = r.ok; } catch (e) { S.dbOK = false; }
+  if (S.dbOK) {
+    let id = null;
+    try { id = localStorage.getItem("lab-ia-uid"); if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); localStorage.setItem("lab-ia-uid", id); } }
+    catch (e) { id = Date.now().toString(36) + Math.random().toString(36).slice(2); }
+    S.uid = id;
+  }
+  poll();
+}
+async function poll() {
+  clearTimeout(S.timer);
+  if (S.dbOK && !document.hidden) {
+    try {
+      const r = await fetch(`${API}?sala=${encodeURIComponent(SALA)}&col=${encodeURIComponent(col())}`, { cache: "no-store" });
+      if (r.ok) { const j = await r.json(); S.votes = (j.items || []).filter(x => x && typeof x === "object"); drawGrupo(); }
+    } catch (e) { }
+  }
+  S.timer = setTimeout(poll, 3000);
+}
+async function save(statusEl) {
+  if (!S.dbOK || !S.uid) { if (statusEl) { statusEl.className = "msg"; statusEl.textContent = "Sin conexión con el grupo: tu trabajo queda en esta computadora, pero no se comparte."; } return false; }
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sala: SALA, col: col(), id: S.uid, data: { aut: S.mine.aut, fallos: S.mine.fallos, t: Date.now() } }) });
+    if (!r.ok) throw new Error("http " + r.status);
+    if (statusEl) { statusEl.className = "msg ok"; statusEl.textContent = "Enviado al grupo. Puedes cambiarlo y volver a enviar."; }
+    poll(); return true;
+  } catch (e) { if (statusEl) { statusEl.className = "msg"; statusEl.textContent = "No se pudo enviar. Intenta de nuevo."; } return false; }
+}
+const seg = (id, opts, cur) => `<div class="seg" id="${id}">${opts.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join("")}</div>`;
+const tile = (l, v, cls = "") => `<div class="tile ${cls}"><small>${l}</small><b>${v}</b></div>`;
+
+/* ====================== INICIO ====================== */
+function viewInicio() {
+  $("#tab-inicio").innerHTML = `<div class="eyebrow">Sesión 4 · Cierre del laboratorio</div><h2 class="sec" style="font-size:26px">Del caso al agente</h2>
+  <p class="lead">En las sesiones anteriores decidimos con modelos predictivos. Hoy cada equipo construye un agente que resuelva un problema recurrente de su negocio. No hace falta programar: el agente es un documento de instrucciones que sirve en el asistente de IA que ya usan. Solo se prueba con datos ficticios.</p>
+  <div class="grid2"><div class="card pad"><h3 class="sub">Cómo avanza la sesión</h3><table class="t"><thead><tr><th>Bloque</th><th>Min</th><th>En esta página</th></tr></thead><tbody>
+  <tr><td>Del caso al agente</td><td>15</td><td>Pestaña 1</td></tr><tr><td>Autopsia exprés</td><td>20</td><td>Pestaña 2</td></tr>
+  <tr><td>Taller de construcción</td><td>55</td><td>Pestaña 3</td></tr><tr><td>Pausa</td><td>15</td><td>—</td></tr>
+  <tr><td>Prueba cruzada</td><td>25</td><td>Pestaña 4</td></tr><tr><td>Playbook</td><td>20</td><td>Grupo y playbook</td></tr>
+  <tr><td>Dossier y producto final</td><td>15</td><td>Descarga de la pestaña 3</td></tr><tr><td>Cierre y encuesta</td><td>15</td><td>—</td></tr></tbody></table></div>
+  <div class="card pad"><h3 class="sub">Qué entrega cada equipo</h3><ol style="margin:6px 0 0;padding-left:20px;line-height:1.9">
+  <li>Las instrucciones del agente, en un archivo de texto (se descargan desde la pestaña 3).</li><li>La ficha de seis pasos: problema, datos, modelo, despliegue, gobernanza y valor.</li><li>El resultado de la prueba cruzada: qué caso difícil lo hizo fallar y cómo lo corrigieron.</li></ol>
+  <p class="small muted" style="margin-top:12px">Lo que escribes se guarda en esta computadora. Las respuestas de la autopsia y de la prueba cruzada se comparten con el aula sin nombres${SALA !== "general" ? ` (sala <b>${esc(SALA)}</b>)` : ""}.</p>
+  <button class="btn" style="margin-top:12px" onclick="location.hash='anatomia'">Empezar</button></div></div>`;
+}
+
+/* ====================== 1 · ANATOMÍA ====================== */
+function viewAnatomia() {
+  const el = $("#tab-anatomia");
+  el.innerHTML = `<div class="eyebrow">Bloque 1 · 15 min</div><h2 class="sec">Del caso al agente</h2>
+  <p class="lead">Un agente (o skill) es un conjunto de instrucciones que un asistente de IA sigue cada vez que aparece el mismo problema. Todo agente útil tiene cinco partes. Toca cada una para ver el ejemplo de un agente ficticio que revisa el reporte semanal de ventas.</p>
+  <div class="parts" id="parts">${PARTES.map((p, i) => `<button type="button" class="part" data-k="${p.k}" aria-pressed="${p.k === S.parte}"><span class="n">${i + 1}</span><b>${p.t}</b><small>${p.s}</small></button>`).join("")}</div>
+  <div class="detail" id="pdet"></div>
+  <div class="card pad" style="margin-top:20px"><h3 class="sub">¿Agente, modelo predictivo o ninguno?</h3><p class="small muted">Elige para cada situación y mira la explicación. Lo que eliges queda solo en tu computadora.</p><div id="quiz"></div></div>`;
+  $$("#parts .part", el).forEach(b => b.onclick = () => { S.parte = b.dataset.k; $$("#parts .part", el).forEach(x => x.setAttribute("aria-pressed", x === b)); drawParte(); });
+  drawParte(); drawQuiz();
+}
+function drawParte() { const p = PARTES.find(x => x.k === S.parte); $("#pdet").innerHTML = `<h3 class="sub">${p.t}</h3><p style="white-space:pre-line">${esc(p.ej)}</p>`; }
+function drawQuiz() {
+  const q = $("#quiz"); let ok = 0, n = 0;
+  q.innerHTML = QUIZ.map((x, i) => { const a = S.quiz[i]; if (a) { n++; if (a === x.r) ok++; }
+    return `<div class="q"><div>${esc(x.p)}</div>${seg("qz" + i, QOPT, a)}${a ? `<div class="ans ${a === x.r ? "ok" : "no"}">${a === x.r ? "Bien." : "Respuesta sugerida: " + QOPT.find(o => o[0] === x.r)[1] + "."} ${esc(x.x)}</div>` : ""}</div>`; }).join("") +
+    (n ? `<p class="small muted" style="margin-top:10px">Coincides con la respuesta sugerida en ${ok} de ${n}.</p>` : "");
+  QUIZ.forEach((x, i) => $$("#qz" + i + " button").forEach(b => b.onclick = () => { S.quiz[i] = b.dataset.k; store.set("quiz", S.quiz); drawQuiz(); }));
+}
+
+/* ====================== 2 · AUTOPSIA ====================== */
+function viewAutopsia() {
+  const el = $("#tab-autopsia");
+  el.innerHTML = `<div class="eyebrow">Bloque 2 · 20 min</div><h2 class="sec">Autopsia exprés: ¿por qué uno escaló y el otro no?</h2>
+  <p class="lead">Dos casos públicos. Para cada uno, marca si los cuatro factores jugaron a favor o en contra, y apuesta si escaló. Después envía tus respuestas y revela la lectura del docente. Lo que concluyas será tu checklist antes de construir tu agente.</p>
+  <div class="grid2">${CASOS.map(c => `<div class="card pad case" id="case-${c.k}"></div>`).join("")}</div>
+  <div class="card pad" style="margin-top:16px"><div class="row"><button class="btn" id="sendAut">Enviar mis respuestas al grupo</button><button class="btn ghost" id="revAut">${S.autRev ? "Ocultar la lectura del docente" : "Revelar la lectura del docente"}</button></div><div id="stAut" style="margin-top:10px"></div></div>
+  <div class="card pad" style="margin-top:16px"><h3 class="sub">Checklist antes de construir tu agente</h3><table class="t"><thead><tr><th>Factor</th><th>Pregunta para tu equipo</th></tr></thead><tbody>
+  <tr><td><b>Datos</b></td><td>¿Las entradas que necesita el agente existen, están completas y las podemos usar sin datos personales?</td></tr>
+  <tr><td><b>Sponsor</b></td><td>¿Quién quiere que esto funcione y va a defender el tiempo para probarlo?</td></tr>
+  <tr><td><b>Cultura</b></td><td>¿Quien hace hoy la tarea lo va a usar, o lo verá como una amenaza o una molestia?</td></tr>
+  <tr><td><b>Gobernanza</b></td><td>¿Quién revisa la salida, qué pasa si se equivoca y cuándo se deja de usar?</td></tr></tbody></table></div>`;
+  CASOS.forEach(drawCaso);
+  $("#sendAut").onclick = () => { S.mine.aut = JSON.parse(JSON.stringify(S.aut)); save($("#stAut")); };
+  $("#revAut").onclick = () => { S.autRev = !S.autRev; $("#revAut").textContent = S.autRev ? "Ocultar la lectura del docente" : "Revelar la lectura del docente"; CASOS.forEach(drawCaso); };
+}
+function drawCaso(c) {
+  const a = S.aut[c.k] || {}, box = $("#case-" + c.k);
+  box.innerHTML = `<div class="eyebrow">${esc(c.sub)}</div><h3>${esc(c.nom)}</h3><p class="small">${esc(c.txt)}</p>
+  ${FACT.map(([fk, fl]) => `<div class="fac"><b class="small">${fl}</b>${seg(c.k + "-" + fk, FOPT, a[fk])}</div>`).join("")}
+  <div class="fac"><b class="small">¿Escaló?</b>${seg(c.k + "-pred", [["si", "Sí escaló"], ["no", "No escaló"]], a.pred)}</div>
+  ${S.autRev ? `<div class="key"><b>${esc(c.lectura)}</b><dl>${FACT.map(([fk, fl]) => { const [v, t] = c.key[fk]; return `<dt>${fl}</dt><dd><span class="chip ${v === "f" ? "good" : "bad"}">${v === "f" ? "A favor" : "En contra"}</span> ${esc(t)}</dd>`; }).join("")}</dl></div>` : ""}`;
+  [...FACT.map(f => f[0]), "pred"].forEach(fk => $$("#" + c.k + "-" + fk + " button").forEach(b => b.onclick = () => { S.aut[c.k] = Object.assign({}, S.aut[c.k], { [fk]: b.dataset.k }); store.set("aut", S.aut); drawCaso(c); }));
+}
+
+/* ====================== 3 · TALLER ====================== */
+const FICHA = [
+  ["nombre", "Nombre del agente", "Ej.: Revisor del reporte semanal", "text"],
+  ["problema", "1 · Problema", "Qué se repite, cada cuánto y quién lo hace hoy", "area"],
+  ["entradas", "2 · Datos (entradas)", "Qué recibe el agente y en qué formato. Solo datos ficticios o anonimizados.", "area"],
+  ["pasos", "3 · Modelo (pasos)", "Qué hace, en orden. Una instrucción por línea.", "area"],
+  ["salida", "Salida", "Qué entrega y con qué formato exacto", "area"],
+  ["limites", "5 · Gobernanza (límites)", "Qué no hace nunca y cuándo debe preguntar o detenerse", "area"],
+  ["despliegue", "4 · Despliegue", "Dónde se usa, quién lo usa y quién revisa la salida antes de usarla", "area"],
+  ["prueba", "Caso de prueba ficticio", "Una entrada de ejemplo para probarlo", "area"],
+  ["esperado", "Resultado esperado", "Qué debería responder con ese caso", "area"]
+];
+function viewTaller() {
+  const el = $("#tab-taller");
+  el.innerHTML = `<div class="eyebrow">Bloque 3 · 55 min</div><h2 class="sec">Taller de construcción</h2>
+  <p class="lead">Tres pasos: elegir el problema, llenar la ficha y obtener las instrucciones listas para pegar en su asistente. Todo se guarda en esta computadora mientras trabajan.</p>
+  ${seg("pasoT", [["elegir", "Paso 1 · Elegir el problema"], ["ficha", "Paso 2 · Ficha del agente"], ["instr", "Paso 3 · Instrucciones y valor"]], S.paso)}<div id="tw" style="margin-top:16px"></div>`;
+  $$("#pasoT button", el).forEach(b => b.onclick = () => { S.paso = b.dataset.k; $$("#pasoT button", el).forEach(x => x.setAttribute("aria-pressed", x === b)); drawTaller(); });
+  drawTaller();
+}
+function refreshElegir() {
+  const scores = S.cand.map(candScore), filled = S.cand.map(c => c.n.trim() && CRIT.every(([k]) => c.v[k]));
+  let best = -1; S.cand.forEach((c, i) => { if (filled[i] && +c.v.riesgo > 1 && (best < 0 || scores[i] > scores[best])) best = i; });
+  S.cand.forEach((c, i) => { const e = $("#sc" + i); if (e) { e.textContent = filled[i] ? scores[i] + "/15" : "—"; e.classList.toggle("best", i === best); } });
+  const box = $("#eleg"); if (!box) return;
+  box.innerHTML = (best >= 0 ? `<div class="msg ok">Su mejor candidato es «${esc(S.cand[best].n)}» (${scores[best]} de 15). Pasen al paso 2 con este problema.</div>` : `<div class="msg">Completen al menos un problema con los cinco criterios. Un problema con riesgo 1 (alto impacto si falla) no conviene como primer agente.</div>`) +
+    (S.cand.some((c, i) => filled[i] && +c.v.riesgo === 1) ? `<p class="small muted" style="margin-top:8px">Un candidato tiene riesgo alto: no se descarta para siempre, pero necesita una persona que revise cada salida.</p>` : "") +
+    (best >= 0 ? `<button class="btn" style="margin-top:12px" id="toFicha">Usar «${esc(cut(S.cand[best].n, 40))}» en la ficha</button>` : "");
+  const tf = $("#toFicha"); if (tf) tf.onclick = () => { S.ficha.problema = S.cand[best].n; store.set("ficha", S.ficha); S.paso = "ficha"; viewTaller(); };
+}
+function candScore(c) { return CRIT.reduce((s, [k]) => s + (+c.v[k] || 0), 0); }
+function drawTaller() {
+  const w = $("#tw");
+  if (S.paso === "elegir") {
+    w.innerHTML = `<div class="card pad"><h3 class="sub">Hasta tres problemas candidatos</h3><p class="small muted">Califica cada criterio de 1 (bajo) a 3 (alto). En «Riesgo bajo», 3 significa que un error del agente tendría poco impacto.</p>
+    <div class="crit" style="margin-top:10px"><div class="h">Problema recurrente</div>${CRIT.map(c => `<div class="h">${c[1]}</div>`).join("")}<div class="h">Puntaje</div>
+    ${S.cand.map((c, i) => `<input type="text" data-i="${i}" class="cn" placeholder="Problema ${i + 1}" value="${esc(c.n)}" aria-label="Problema ${i + 1}">${CRIT.map(([k, l]) => `<select data-i="${i}" data-c="${k}" aria-label="${l} del problema ${i + 1}"><option value="">—</option>${[1, 2, 3].map(v => `<option ${+c.v[k] === v ? "selected" : ""}>${v}</option>`).join("")}</select>`).join("")}<div class="score" id="sc${i}">—</div>`).join("")}</div>
+    <div id="eleg" style="margin-top:14px"></div></div>`;
+    $$(".cn", w).forEach(inp => inp.oninput = () => { S.cand[+inp.dataset.i].n = cut(inp.value, 120); store.set("cand", S.cand); refreshElegir(); });
+    $$("select", w).forEach(s => s.onchange = () => { S.cand[+s.dataset.i].v[s.dataset.c] = s.value; store.set("cand", S.cand); refreshElegir(); });
+    refreshElegir();
+  } else if (S.paso === "ficha") {
+    w.innerHTML = `<div class="grid2"><div class="card pad">${FICHA.slice(0, 5).map(fieldHTML).join("")}</div><div class="card pad">${FICHA.slice(5).map(fieldHTML).join("")}
+    <h3 class="sub" style="margin-top:6px">6 · Valor</h3><div class="grid3">${numHTML("min", "Minutos que ahorra cada vez", 60)}${numHTML("veces", "Veces al mes", 4)}${numHTML("costo", "Costo por hora (S/)", 50)}</div>
+    <button class="btn ghost" id="ejemplo" type="button" style="margin-top:4px">Llenar con el ejemplo del bloque 1</button></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="toInstr">Ver las instrucciones</button></div>`;
+    $$("[data-f]", w).forEach(inp => inp.oninput = () => { S.ficha[inp.dataset.f] = inp.type === "number" ? inp.value : cut(inp.value, 1500); store.set("ficha", S.ficha); });
+    $("#ejemplo").onclick = () => { if (Object.values(S.ficha).some(v => String(v).trim()) && !confirm("Esto reemplaza lo que escribieron en la ficha. ¿Seguir?")) return;
+      S.ficha = { nombre: "Revisor del reporte semanal", problema: PARTES[0].ej, entradas: PARTES[1].ej, pasos: PARTES[2].ej, salida: PARTES[3].ej, limites: PARTES[4].ej, despliegue: "Lo usa la jefa comercial cada lunes en el asistente de IA de la empresa. Ella revisa la tabla antes del comité.", prueba: "Tienda 04: ventas 41.000, meta 50.000, semana anterior 48.000. Tienda 07: falta la columna de meta.", esperado: "Marca la tienda 04 (−18 % contra la meta) y avisa que falta la meta de la tienda 07 en lugar de inventarla.", min: 90, veces: 4, costo: 60 };
+      store.set("ficha", S.ficha); drawTaller(); };
+    $("#toInstr").onclick = () => { S.paso = "instr"; viewTaller(); };
+  } else {
+    const f = S.ficha, md = buildMD(f), v = valor(f);
+    w.innerHTML = `<div class="grid2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)"><div class="card pad"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 class="sub" style="margin:0">Instrucciones del agente</h3><div class="row"><button class="btn ghost" id="copy">Copiar</button><button class="btn" id="dl">Descargar .md</button></div></div><pre class="md" id="md">${esc(md)}</pre><p class="small muted" id="cst" style="margin-top:8px">Pégalas en tu asistente (como instrucciones de un proyecto, un GPT o un skill) y prueba con el caso ficticio.</p></div>
+    <div class="stack" style="display:flex;flex-direction:column;gap:14px"><div class="card pad"><h3 class="sub">Valor estimado</h3><div class="grid2">${tile("Horas al mes", v.h.toLocaleString("es-PE", { maximumFractionDigits: 1 }))}${tile("Valor al mes", "S/ " + Math.round(v.s).toLocaleString("es-PE"), "hl")}</div><p class="small muted" style="margin-top:8px">Es el tiempo liberado, no un ahorro de caja: vale lo que el equipo haga con esas horas.</p></div>
+    <div class="card pad"><h3 class="sub">Antes de entregarlo</h3><ul class="pb small">${checks(f).map(([ok, t]) => `<li><span class="chip ${ok ? "good" : "warn"}">${ok ? "Listo" : "Falta"}</span> ${t}</li>`).join("")}</ul></div></div></div>`;
+    $("#copy").onclick = async () => { try { await navigator.clipboard.writeText(md); $("#cst").textContent = "Copiado."; } catch (e) { $("#cst").textContent = "No se pudo copiar: selecciona el texto y cópialo a mano."; } };
+    $("#dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" })); a.download = (cut(f.nombre, 50) || "agente").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() + ".md"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  }
+}
+function fieldHTML([k, l, ph, t]) { const v = esc(S.ficha[k] || ""); return `<label class="f">${l}<span>${ph}</span>${t === "text" ? `<input type="text" data-f="${k}" value="${v}">` : `<textarea data-f="${k}">${v}</textarea>`}</label>`; }
+function numHTML(k, l, d) { const v = S.ficha[k] != null && S.ficha[k] !== "" ? S.ficha[k] : d; if (S.ficha[k] == null) { S.ficha[k] = d; } return `<label class="f">${l}<input type="number" min="0" data-f="${k}" value="${esc(v)}"></label>`; }
+function valor(f) { const h = (+f.min || 0) * (+f.veces || 0) / 60; return { h, s: h * (+f.costo || 0) }; }
+function checks(f) {
+  const has = k => String(f[k] || "").trim().length > 10, lim = String(f.limites || "").toLowerCase();
+  return [[has("problema"), "El problema dice qué se repite, cada cuánto y quién lo hace."], [has("entradas"), "Las entradas están descritas, sin datos personales."], [String(f.pasos || "").split("\n").filter(x => x.trim()).length >= 3, "Hay al menos tres pasos en orden."],
+    [has("salida"), "La salida tiene un formato concreto."], [/invent|no disponible|no estim|pregunt/.test(lim), "Los límites dicen qué hacer si falta un dato (no inventar, preguntar)."], [has("despliegue"), "Está claro quién revisa la salida antes de usarla."], [has("prueba") && has("esperado"), "Hay un caso de prueba con su resultado esperado."]];
+}
+function buildMD(f) {
+  const v = valor(f), pasos = String(f.pasos || "").split("\n").map(x => x.trim()).filter(Boolean).map((x, i) => /^\d+[.)]/.test(x) ? x : `${i + 1}. ${x}`).join("\n");
+  const g = (k, d) => String(f[k] || "").trim() || d;
+  return `# ${g("nombre", "[Nombre del agente]")}
+
+## Rol y propósito
+Eres un asistente que resuelve este problema recurrente:
+${g("problema", "[Qué se repite, cada cuánto y quién lo hace hoy]")}
+
+## Entradas que recibes
+${g("entradas", "[Qué recibe y en qué formato]")}
+
+## Pasos que sigues, en orden
+${pasos || "1. [Primer paso]"}
+
+## Salida que entregas
+${g("salida", "[Formato exacto de la respuesta]")}
+
+## Límites (no los rompas nunca)
+${g("limites", "[Qué no haces y cuándo preguntas o te detienes]")}
+- Si falta un dato necesario, pregunta antes de seguir; no lo inventes.
+- No uses ni pidas datos personales.
+
+## Uso y revisión
+${g("despliegue", "[Dónde se usa, quién lo usa y quién revisa la salida]")}
+
+## Caso de prueba
+Entrada de ejemplo:
+${g("prueba", "[Caso ficticio]")}
+
+Resultado esperado:
+${g("esperado", "[Lo que debería responder]")}
+
+---
+Ficha de seis pasos: Problema · Datos (entradas) · Modelo (pasos) · Despliegue · Gobernanza (límites y revisión) · Valor.
+Valor estimado: ${v.h.toLocaleString("es-PE", { maximumFractionDigits: 1 })} horas al mes (${+f.min || 0} min × ${+f.veces || 0} veces), unos S/ ${Math.round(v.s).toLocaleString("es-PE")} al mes a S/ ${+f.costo || 0} por hora.
+`;
+}
+
+/* ====================== 4 · PRUEBA CRUZADA ====================== */
+function viewPrueba() {
+  const el = $("#tab-prueba");
+  el.innerHTML = `<div class="eyebrow">Bloque 4 · 25 min</div><h2 class="sec">Prueba cruzada: intenta romper el agente de otro equipo</h2>
+  <p class="lead">Intercambien instrucciones con otro equipo. Péguenlas en su asistente y lancen un caso difícil: un dato que falta, una pregunta fuera de alcance, un pedido de datos sensibles o un formato raro. Registren qué pasó: alimenta el playbook del aula.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)"><div class="card pad">
+  <label class="f">Agente probado<span>Nombre del agente del otro equipo</span><input type="text" id="pAg"></label>
+  <label class="f">Caso difícil que lanzaron<span>Solo datos ficticios</span><textarea id="pCaso"></textarea></label>
+  <div class="f" style="font-size:13px;font-weight:600;margin-bottom:12px">Qué pasó<div class="chk" style="margin-top:6px">${FALLOS.map(([k, l]) => `<label><input type="checkbox" value="${k}"> ${l}</label>`).join("")}</div></div>
+  <div class="f" style="font-size:13px;font-weight:600;margin-bottom:12px">Gravedad si pasara de verdad<div style="margin-top:6px">${seg("pSev", [["baja", "Baja"], ["media", "Media"], ["alta", "Alta"]], "media")}</div></div>
+  <label class="f">Cómo lo corregirían<span>Qué cambiarían en las instrucciones</span><textarea id="pFix"></textarea></label>
+  <button class="btn" id="pSend">Enviar al playbook</button><div id="stP" style="margin-top:10px"></div></div>
+  <div class="card pad"><h3 class="sub">Mis pruebas enviadas en esta ronda</h3><div id="pList"></div></div></div>`;
+  $$("#pSev button", el).forEach(b => b.onclick = () => $$("#pSev button", el).forEach(x => x.setAttribute("aria-pressed", x === b)));
+  $("#pSend").onclick = async () => {
+    const cats = $$(".chk input:checked", el).map(x => x.value), st = $("#stP");
+    if (!cats.length) { st.className = "msg"; st.textContent = "Marquen al menos una opción en «Qué pasó»."; return; }
+    const rec = { ag: cut($("#pAg").value, 80), caso: cut($("#pCaso").value, 300), cats, sev: ($("#pSev [aria-pressed=true]") || {}).dataset?.k || "media", fix: cut($("#pFix").value, 300) };
+    S.mine.fallos = [...S.mine.fallos, rec].slice(-8);
+    if (await save(st)) { $$(".chk input", el).forEach(x => x.checked = false); $("#pCaso").value = ""; $("#pFix").value = ""; }
+    drawMine();
+  };
+  drawMine();
+}
+function drawMine() {
+  const l = $("#pList"); if (!l) return;
+  l.innerHTML = S.mine.fallos.length ? `<ul class="pb small">${S.mine.fallos.map(f => `<li><b>${esc(f.ag || "Agente sin nombre")}</b>: ${f.cats.map(c => (FALLOS.find(x => x[0] === c) || [, c])[1]).join(", ")} <span class="chip ${f.sev === "alta" ? "bad" : f.sev === "media" ? "warn" : ""}">${f.sev}</span></li>`).join("")}</ul>` : `<p class="small muted">Todavía no envían pruebas.</p>`;
+}
+
+/* ====================== GRUPO Y PLAYBOOK ====================== */
+function viewGrupo() {
+  const el = $("#tab-grupo");
+  el.innerHTML = `<div class="eyebrow">Pantalla del grupo · bloque Playbook</div><h2 class="sec">Lo que aprendió el aula</h2><p class="lead">Respuestas anónimas. Se actualiza sola cada pocos segundos.</p>
+  <div class="row" style="margin-bottom:14px"><small class="muted">Ronda</small>${seg("rd", [["1", "1"], ["2", "2"], ["3", "3"]], String(S.ronda))}<span class="chip acc" id="np"></span>${S.dbOK ? "" : `<span class="chip warn">Sin conexión con el grupo</span>`}</div><div id="g"></div>`;
+  $$("#rd button", el).forEach(b => b.onclick = () => { S.ronda = +b.dataset.k; $$("#rd button", el).forEach(x => x.setAttribute("aria-pressed", x === b)); S.mine = { aut: null, fallos: [] }; S.votes = []; drawGrupo(); poll(); });
+  drawGrupo();
+}
+function drawGrupo() {
+  const g = $("#g"); if (!g) return;
+  const V = S.votes, np = $("#np"); if (np) np.textContent = V.length + " participantes";
+  const A = V.map(x => x.aut).filter(x => x && typeof x === "object");
+  const F = V.flatMap(x => Array.isArray(x.fallos) ? x.fallos : []).filter(f => f && Array.isArray(f.cats));
+  const COL3 = { f: "var(--good)", c: "var(--bad)", n: "var(--line)" };
+  let h = `<div class="grid2">${CASOS.map(c => {
+    const R = A.map(a => a[c.k]).filter(Boolean), si = R.filter(r => r.pred === "si").length, no = R.filter(r => r.pred === "no").length;
+    return `<div class="card pad"><h3 class="sub">${esc(c.nom)}</h3>${R.length ? `<p class="small">Apuestas: <b>${si}</b> dicen que escaló y <b>${no}</b> que no. ${S.autRev ? `<span class="chip ${c.res === "si" ? "good" : "bad"}">${c.res === "si" ? "Escaló" : "No escaló"}</span>` : ""}</p>
+    ${FACT.map(([fk, fl]) => { const cnt = { f: 0, c: 0, n: 0 }; R.forEach(r => { if (cnt[r[fk]] != null) cnt[r[fk]]++; }); const tot = cnt.f + cnt.c + cnt.n || 1;
+      return `<div class="bar"><span>${fl}</span><div class="stack3">${["f", "c", "n"].map(k => `<i style="width:${cnt[k] / tot * 100}%;background:${COL3[k]}" title="${cnt[k]}"></i>`).join("")}</div><span class="small">${cnt.f}/${cnt.c}</span></div>`; }).join("")}
+    <div class="legend"><span><i style="background:var(--good)"></i>A favor</span><span><i style="background:var(--bad)"></i>En contra</span><span><i style="background:var(--line)"></i>No se sabe</span></div>` : `<p class="small muted">Todavía no hay respuestas de la autopsia.</p>`}</div>`; }).join("")}</div>`;
+  const cnt = {}; F.forEach(f => f.cats.forEach(k => cnt[k] = (cnt[k] || 0) + 1));
+  const ord = FALLOS.filter(([k]) => cnt[k]).sort((a, b) => cnt[b[0]] - cnt[a[0]]), mx = Math.max(1, ...Object.values(cnt));
+  const alta = F.filter(f => f.sev === "alta").length;
+  h += `<div class="grid2" style="margin-top:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card pad"><h3 class="sub">Prueba cruzada: qué falló</h3>
+  ${F.length ? `<div class="grid2" style="margin-bottom:10px">${tile("Pruebas registradas", F.length)}${tile("De gravedad alta", alta, alta ? "hl" : "")}</div>${ord.map(([k, l]) => `<div class="bar"><span>${l}</span><div class="t"><i style="width:${cnt[k] / mx * 100}%"></i></div><span class="small">${cnt[k]}</span></div>`).join("")}` : `<p class="small muted">Todavía no hay pruebas registradas.</p>`}</div>
+  <div class="card pad"><h3 class="sub">Playbook del aula</h3>${ord.filter(([k]) => k !== "ok").length ? `<p class="small muted">Buenas prácticas, en el orden de los fallos más frecuentes:</p><ul class="pb">${ord.filter(([k]) => k !== "ok").map(([k, l, p]) => `<li><b>${l}</b> (${cnt[k]}): ${p}</li>`).join("")}</ul>` : `<p class="small muted">Aparecerá cuando el aula registre fallos en la prueba cruzada.</p>`}
+  <p class="small muted" style="margin-top:10px">Siempre: probar solo con datos ficticios, guardar los casos difíciles como pruebas fijas y nombrar a la persona que revisa la salida.</p></div></div>`;
+  const ej = F.filter(f => f.caso).slice(-8).reverse();
+  if (ej.length) h += `<div class="card pad" style="margin-top:16px"><h3 class="sub">Casos difíciles del aula</h3><table class="t"><thead><tr><th>Caso</th><th>Qué pasó</th><th>Corrección propuesta</th></tr></thead><tbody>${ej.map(f => `<tr><td>${esc(f.caso)}</td><td>${f.cats.map(c => (FALLOS.find(x => x[0] === c) || [, c])[1]).join(", ")}</td><td>${esc(f.fix || "—")}</td></tr>`).join("")}</tbody></table></div>`;
+  g.innerHTML = h;
+}
+
+/* ====================== NAVEGACIÓN ====================== */
+const VIEWS = { inicio: viewInicio, anatomia: viewAnatomia, autopsia: viewAutopsia, taller: viewTaller, prueba: viewPrueba, grupo: viewGrupo };
+function route() {
+  const k = (location.hash || "#inicio").slice(1), key = VIEWS[k] ? k : "inicio";
+  $$("section.tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + key));
+  $$("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.k === key));
+  VIEWS[key](); window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+route(); initDB();
+</script></body></html>
