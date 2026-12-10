@@ -1,7 +1,8 @@
 # Laboratorio de Casos de IA Predictiva · sesiones 1 a 4 para Netlify
 
 ## Contenido
-- `public/index.html`: portada con enlaces a las cuatro sesiones.
+- `public/index.html`: índice con enlaces a las sesiones y a cada sección.
+- `public/nav.js`: barra de sesiones y botones anterior/siguiente (conserva `?sala=`).
 - `public/sesion-1.html`: laboratorio de la sesión 1 (no usa votos).
 - `public/sesion-2.html`: Dinámicas 2 (Personas) y 3 (Finanzas) + pestaña Grupo.
 - `public/sesion-3.html`: Dinámicas de Operaciones y autopsia + pestaña Grupo.
